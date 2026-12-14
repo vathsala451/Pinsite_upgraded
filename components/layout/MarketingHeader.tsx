@@ -48,7 +48,7 @@ export function MarketingHeader({
           ))}
         </nav>
 
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 shrink-0">
           <LanguageSwitcher variant="header" />
           {user ? (
             <UserMenu user={user} />
@@ -62,7 +62,7 @@ export function MarketingHeader({
           )}
           <Link
             href="/#build"
-            className="bg-primary text-white px-3.5 sm:px-5 py-2.5 rounded-[10px] text-xs sm:text-sm font-semibold hover:bg-primary-hover transition-colors whitespace-nowrap"
+            className="bg-primary text-white px-2.5 sm:px-5 py-2 sm:py-2.5 rounded-[10px] text-xs sm:text-sm font-semibold hover:bg-primary-hover transition-colors whitespace-nowrap max-w-[138px] sm:max-w-none truncate"
           >
             {t("buildMySite")}
           </Link>

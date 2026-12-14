@@ -1,4 +1,4 @@
-export const APP_LOCALES = ["en", "kn", "hi"] as const;
+export const APP_LOCALES = ["en", "kn", "hi", "ta", "te"] as const;
 export type AppLocale = (typeof APP_LOCALES)[number];
 export const DEFAULT_APP_LOCALE: AppLocale = "en";
 export const LOCALE_COOKIE_NAME = "pinsite_locale";
@@ -10,6 +10,8 @@ export const LOCALE_LABELS: Record<
   en: { native: "English", english: "English", short: "EN" },
   kn: { native: "ಕನ್ನಡ", english: "Kannada", short: "ಕ" },
   hi: { native: "हिन्दी", english: "Hindi", short: "हि" },
+  ta: { native: "தமிழ்", english: "Tamil", short: "த" },
+  te: { native: "తెలుగు", english: "Telugu", short: "తె" },
 };
 
 export function normalizeAppLocale(val?: string | null): AppLocale {

@@ -34,7 +34,7 @@
     color: inherit;
   }
 
-  /* Locale script fallbacks for App UI (loaded conditionally only for kn / hi) */
+  /* Locale script fallbacks for App UI (loaded conditionally only for kn / hi / ta / te) */
   html[lang="kn"] body {
     font-family: var(--font-noto-kannada), var(--font-inter), sans-serif;
   }
@@ -49,6 +49,22 @@
 
   html[lang="hi"] :where(h1, h2, h3, h4, h5, h6):not(.tp-root *) {
     font-family: var(--font-noto-devanagari), var(--font-plus-jakarta), sans-serif;
+  }
+
+  html[lang="ta"] body {
+    font-family: var(--font-noto-tamil), var(--font-inter), sans-serif;
+  }
+
+  html[lang="ta"] :where(h1, h2, h3, h4, h5, h6):not(.tp-root *) {
+    font-family: var(--font-noto-tamil), var(--font-plus-jakarta), sans-serif;
+  }
+
+  html[lang="te"] body {
+    font-family: var(--font-noto-telugu), var(--font-inter), sans-serif;
+  }
+
+  html[lang="te"] :where(h1, h2, h3, h4, h5, h6):not(.tp-root *) {
+    font-family: var(--font-noto-telugu), var(--font-plus-jakarta), sans-serif;
   }
 }
 

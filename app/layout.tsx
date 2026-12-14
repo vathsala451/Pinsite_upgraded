@@ -9,6 +9,8 @@ import {
   Manrope,
   Noto_Sans_Devanagari,
   Noto_Sans_Kannada,
+  Noto_Sans_Tamil,
+  Noto_Sans_Telugu,
   Oswald,
   Playfair_Display,
   Plus_Jakarta_Sans,
@@ -90,6 +92,20 @@ const notoSansDevanagari = Noto_Sans_Devanagari({
   preload: false,
 });
 
+const notoSansTamil = Noto_Sans_Tamil({
+  subsets: ["tamil"],
+  variable: "--font-noto-tamil",
+  display: "swap",
+  preload: false,
+});
+
+const notoSansTelugu = Noto_Sans_Telugu({
+  subsets: ["telugu"],
+  variable: "--font-noto-telugu",
+  display: "swap",
+  preload: false,
+});
+
 export const metadata: Metadata = {
   title: "Pinsite — Turn your Google Maps listing into a real website",
   description:
@@ -109,7 +125,11 @@ export default async function RootLayout({
       ? ` ${notoSansKannada.variable}`
       : locale === "hi"
         ? ` ${notoSansDevanagari.variable}`
-        : "";
+        : locale === "ta"
+          ? ` ${notoSansTamil.variable}`
+          : locale === "te"
+            ? ` ${notoSansTelugu.variable}`
+            : "";
 
   return (
     <html

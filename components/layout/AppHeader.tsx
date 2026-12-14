@@ -25,7 +25,7 @@ export async function AppHeader({ activePath }: AppHeaderProps) {
 
         <nav
           aria-label="Application navigation"
-          className="flex items-center gap-2.5 sm:gap-5 min-w-0"
+          className="flex items-center gap-2.5 sm:gap-3.5 lg:gap-5 min-w-0"
         >
           <Link
             href="/sites"
