@@ -3,10 +3,11 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowLeft, Loader2, Lock, Mail, User } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 function GoogleG() {
   return (
-    <svg viewBox="0 0 48 48" className="w-5 h-5" aria-hidden="true">
+    <svg viewBox="0 0 48 48" className="w-5 h-5 shrink-0" aria-hidden="true">
       <path
         fill="#EA4335"
         d="M24 9.5c3.5 0 6.6 1.2 9.1 3.5l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"
@@ -41,6 +42,7 @@ export function SignInForm({
   initialError,
 }: SignInFormProps) {
   const router = useRouter();
+  const t = useTranslations("SignIn");
   const [step, setStep] = React.useState<EmailStep>("email");
   const [email, setEmail] = React.useState("");
   const [name, setName] = React.useState("");
@@ -54,7 +56,7 @@ export function SignInForm({
     setError(null);
     const trimmed = email.trim();
     if (!trimmed) {
-      setError("Enter your email address to continue.");
+      setError(t("errEmptyEmail"));
       return;
     }
 
@@ -72,7 +74,7 @@ export function SignInForm({
         error?: string;
       };
       if (!res.ok || !data.ok) {
-        setError(data.error || "Please enter a valid email address.");
+        setError(data.error || t("errInvalidEmail"));
         return;
       }
       if (data.step === "google_only") {
@@ -84,7 +86,7 @@ export function SignInForm({
       setPassword("");
       setStep(data.step === "password" ? "password" : "signup");
     } catch {
-      setError("Network error checking email. Please try again.");
+      setError(t("errNetworkCheck"));
     } finally {
       setBusy(false);
     }
@@ -106,24 +108,24 @@ export function SignInForm({
       });
       const data = (await res.json()) as { ok: boolean; error?: string };
       if (!res.ok || !data.ok) {
-        setError(data.error || "Could not sign in with email.");
+        setError(data.error || t("errEmailAuth"));
         return;
       }
       router.push(nextPath);
       router.refresh();
     } catch {
-      setError("Network error signing in. Please try again.");
+      setError(t("errNetworkAuth"));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div className="w-full max-w-md bg-surface border border-border rounded-card p-8 space-y-6">
+    <div className="w-full max-w-md bg-surface border border-border rounded-card p-6 sm:p-8 space-y-6">
       <div className="space-y-2 text-center">
-        <h1 className="text-headline-lg text-text-primary">Sign in to Pinsite</h1>
+        <h1 className="text-headline-lg text-text-primary">{t("title")}</h1>
         <p className="text-sm text-text-secondary leading-relaxed">
-          Your websites are saved to your account, so only you can edit and publish them.
+          {t("subtitle")}
         </p>
       </div>
 
@@ -149,7 +151,7 @@ export function SignInForm({
               className="inline-flex items-center gap-1.5 text-xs font-medium text-text-secondary hover:text-text-primary"
             >
               <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
-              Change email
+              {t("changeEmail")}
             </button>
             <span className="text-xs font-medium text-text-primary truncate max-w-[200px]">
               {email.trim()}
@@ -158,11 +160,14 @@ export function SignInForm({
 
           <div className="rounded-[10px] border border-primary/25 bg-teal-tint p-4 space-y-1.5">
             <h2 className="text-sm font-semibold text-primary-on-tint">
-              This account uses Google Sign-In
+              {t("googleOnlyTitle")}
             </h2>
             <p className="text-xs text-text-secondary leading-relaxed">
-              This email doesn&apos;t have an email password yet. Continue with Google below, and you can optionally set a password anytime in{" "}
-              <span className="font-medium text-text-primary">Profile &amp; Billing → Password</span>.
+              {t("googleOnlyBodyPrefix")}{" "}
+              <span className="font-medium text-text-primary">
+                {t("googleOnlyBodyPath")}
+              </span>
+              .
             </p>
           </div>
 
@@ -174,12 +179,12 @@ export function SignInForm({
               className="w-full inline-flex items-center justify-center gap-3 px-4 py-3 rounded-[10px] border border-border bg-surface text-sm font-semibold text-text-primary hover:bg-surface-subtle transition-colors"
             >
               <GoogleG />
-              Continue with Google as {email.trim()}
+              <span className="truncate">
+                {t("continueWithGoogleAs", { email: email.trim() })}
+              </span>
             </a>
           ) : (
-            <p className="text-xs text-error">
-              Google Sign-In is not configured in .env.
-            </p>
+            <p className="text-xs text-error">{t("googleNotConfiguredEnv")}</p>
           )}
         </div>
       ) : step === "email" ? (
@@ -190,23 +195,25 @@ export function SignInForm({
               className="w-full inline-flex items-center justify-center gap-3 px-4 py-3 rounded-[10px] border border-border bg-surface text-sm font-semibold text-text-primary hover:bg-surface-subtle transition-colors"
             >
               <GoogleG />
-              Continue with Google
+              <span>{t("continueWithGoogle")}</span>
             </a>
           ) : (
             <div className="space-y-2">
               <span className="w-full inline-flex items-center justify-center gap-3 px-4 py-3 rounded-[10px] border border-border bg-surface-subtle text-sm font-semibold text-text-secondary cursor-not-allowed">
                 <GoogleG />
-                Continue with Google
+                <span>{t("continueWithGoogle")}</span>
               </span>
               <p className="text-xs text-text-secondary text-center">
-                Google sign-in isn&apos;t configured yet — you can sign in with email below.
+                {t("googleNotConfigured")}
               </p>
             </div>
           )}
 
           <div className="relative flex items-center py-1">
             <div className="flex-1 border-t border-border" />
-            <span className="px-3 text-xs font-medium text-text-secondary">or</span>
+            <span className="px-3 text-xs font-medium text-text-secondary">
+              {t("or")}
+            </span>
             <div className="flex-1 border-t border-border" />
           </div>
 
@@ -216,7 +223,7 @@ export function SignInForm({
                 htmlFor="signin-email"
                 className="block text-sm font-medium text-text-primary"
               >
-                Email
+                {t("emailLabel")}
               </label>
               <div className="relative">
                 <Mail
@@ -230,7 +237,7 @@ export function SignInForm({
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
+                  placeholder={t("emailPlaceholder")}
                   className="w-full pl-10 pr-3.5 py-2.5 bg-surface border border-border rounded-[10px] text-sm text-text-primary placeholder:text-text-secondary/70 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                 />
               </div>
@@ -242,7 +249,7 @@ export function SignInForm({
               className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-[10px] bg-primary text-white text-sm font-semibold hover:bg-primary-hover transition-colors disabled:opacity-60"
             >
               {busy && <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.5} />}
-              <span>{busy ? "Checking..." : "Continue with Email"}</span>
+              <span>{busy ? t("checking") : t("continueWithEmail")}</span>
             </button>
           </form>
         </>
@@ -259,7 +266,7 @@ export function SignInForm({
               className="inline-flex items-center gap-1.5 text-xs font-medium text-text-secondary hover:text-text-primary"
             >
               <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
-              Change email
+              {t("changeEmail")}
             </button>
             <span className="text-xs font-medium text-text-primary truncate max-w-[200px]">
               {email.trim()}
@@ -269,15 +276,13 @@ export function SignInForm({
           <div className="space-y-1">
             <h2 className="text-base font-semibold text-text-primary">
               {step === "signup"
-                ? "Create your Pinsite account"
+                ? t("createAccountTitle")
                 : knownName
-                  ? `Welcome back, ${knownName}`
-                  : "Enter your password"}
+                  ? t("welcomeBackName", { name: knownName })
+                  : t("enterPasswordTitle")}
             </h2>
             <p className="text-xs text-text-secondary">
-              {step === "signup"
-                ? "Add your name and choose a password (at least 8 characters)."
-                : "Enter your account password to sign in."}
+              {step === "signup" ? t("signupSubtitle") : t("signinSubtitle")}
             </p>
           </div>
 
@@ -287,7 +292,7 @@ export function SignInForm({
                 htmlFor="signup-name"
                 className="block text-sm font-medium text-text-primary"
               >
-                Display name
+                {t("displayNameLabel")}
               </label>
               <div className="relative">
                 <User
@@ -301,7 +306,7 @@ export function SignInForm({
                   autoComplete="name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Your name or business name"
+                  placeholder={t("displayNamePlaceholder")}
                   className="w-full pl-10 pr-3.5 py-2.5 bg-surface border border-border rounded-[10px] text-sm text-text-primary placeholder:text-text-secondary/70 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                 />
               </div>
@@ -313,7 +318,7 @@ export function SignInForm({
               htmlFor="signin-password"
               className="block text-sm font-medium text-text-primary"
             >
-              Password
+              {t("passwordLabel")}
             </label>
             <div className="relative">
               <Lock
@@ -328,7 +333,11 @@ export function SignInForm({
                 autoComplete={step === "signup" ? "new-password" : "current-password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder={step === "signup" ? "At least 8 characters" : "Your password"}
+                placeholder={
+                  step === "signup"
+                    ? t("passwordPlaceholderNew")
+                    : t("passwordPlaceholderExisting")
+                }
                 className="w-full pl-10 pr-3.5 py-2.5 bg-surface border border-border rounded-[10px] text-sm text-text-primary placeholder:text-text-secondary/70 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
               />
             </div>
@@ -343,18 +352,18 @@ export function SignInForm({
             <span>
               {busy
                 ? step === "signup"
-                  ? "Creating account..."
-                  : "Signing in..."
+                  ? t("creatingAccount")
+                  : t("signingIn")
                 : step === "signup"
-                  ? "Create account & continue"
-                  : "Sign in"}
+                  ? t("createAccountButton")
+                  : t("signInButton")}
             </span>
           </button>
         </form>
       )}
 
       <p className="text-xs text-text-secondary text-center leading-relaxed">
-        With Google sign-in we only read your name, email, and profile photo. Your websites stay private to your account.
+        {t("privacyFooter")}
       </p>
     </div>
   );

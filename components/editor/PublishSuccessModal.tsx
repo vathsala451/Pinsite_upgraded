@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { Check, Copy, Eye, Link2, Share2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 
@@ -19,6 +20,7 @@ export function PublishSuccessModal({
   slug,
   appUrl,
 }: PublishSuccessModalProps) {
+  const t = useTranslations("Editor");
   const [copied, setCopied] = React.useState(false);
   const cleanBase = appUrl.replace(/\/+$/, "");
   const fullUrl = `${cleanBase}/s/${slug}`;
@@ -43,12 +45,10 @@ export function PublishSuccessModal({
         </div>
 
         <h2 className="text-headline-lg text-text-primary mb-2">
-          Your website is published
+          {t("publishModalTitle")}
         </h2>
         <p className="text-sm text-text-secondary mb-6 max-w-sm leading-relaxed">
-          {isLocal
-            ? "This link works on this computer until you deploy Pinsite."
-            : "Anyone with this link can view your live website."}
+          {isLocal ? t("publishLocalDesc") : t("publishPublicDesc")}
         </p>
 
         {/* URL bar */}
@@ -63,10 +63,10 @@ export function PublishSuccessModal({
             variant="primary"
             size="sm"
             onClick={handleCopy}
-            className="shrink-0"
+            className="shrink-0 whitespace-nowrap"
           >
-            <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span>{copied ? "Copied!" : "Copy link"}</span>
+            <Copy className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+            <span>{copied ? t("copied") : t("copyLink")}</span>
           </Button>
         </div>
 
@@ -80,8 +80,8 @@ export function PublishSuccessModal({
             target="_blank"
             className="w-full bg-primary text-white py-3 px-4 rounded-[10px] text-sm font-semibold flex items-center justify-center gap-2 hover:bg-primary-hover transition-colors"
           >
-            <Eye className="w-4 h-4" strokeWidth={1.5} />
-            <span>View site</span>
+            <Eye className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+            <span>{t("viewSite")}</span>
           </Link>
 
           {!isLocal && (
@@ -93,15 +93,15 @@ export function PublishSuccessModal({
               rel="noopener noreferrer"
               className="w-full bg-surface border border-border text-text-primary py-3 px-4 rounded-[10px] text-sm font-medium flex items-center justify-center gap-2 hover:bg-surface-subtle transition-colors"
             >
-              <Share2 className="w-4 h-4 text-primary" strokeWidth={1.5} />
-              <span>Share on WhatsApp</span>
+              <Share2 className="w-4 h-4 text-primary shrink-0" strokeWidth={1.5} />
+              <span>{t("shareWhatsApp")}</span>
             </a>
           )}
         </div>
 
         <div className="pt-4 border-t border-border w-full">
           <span className="text-[11px] font-medium uppercase tracking-wider text-text-secondary">
-            Built with Pinsite
+            {t("builtWithPinsite")}
           </span>
         </div>
       </div>

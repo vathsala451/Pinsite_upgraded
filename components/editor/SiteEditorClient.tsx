@@ -30,6 +30,7 @@ import {
   TEMPLATE_LIST,
 } from "@/lib/templates/registry";
 import type { TemplateId } from "@/lib/templates/ids";
+import { useTranslations } from "next-intl";
 import { PublishSuccessModal } from "@/components/editor/PublishSuccessModal";
 import {
   CreateCustomSectionModal,
@@ -76,13 +77,6 @@ const SECTION_LABELS: Record<BuiltinSectionId, string> = {
   contact: "Contact",
 };
 
-const CUSTOM_LAYOUT_LABELS: Record<CustomSectionLayout, string> = {
-  banner: "Banner",
-  cards: "Cards",
-  text: "Text",
-  faq: "FAQ",
-};
-
 function getSectionLabel(secId: SectionId, config: WebsiteConfig): string {
   if (!isCustomSectionId(secId)) {
     return SECTION_LABELS[secId];
@@ -123,6 +117,11 @@ export function SiteEditorClient({
   place,
   appUrl,
 }: SiteEditorClientProps) {
+  const t = useTranslations("Editor");
+  const getTranslatedSectionLabel = (secId: SectionId, cfg: WebsiteConfig) =>
+    isCustomSectionId(secId)
+      ? cfg.customSections?.find((c) => c.id === secId)?.name || "Custom Section"
+      : t(`sections.${secId}`);
   const [history, setHistory] = React.useState<{
     past: WebsiteConfig[];
     present: WebsiteConfig;
@@ -626,10 +625,10 @@ export function SiteEditorClient({
         activeId={leftTab}
         onChange={(id) => setLeftTab(id as typeof leftTab)}
         items={[
-          { id: "sections", label: "Sections" },
-          { id: "templates", label: "Templates" },
-          { id: "style", label: "Style" },
-          { id: "photos", label: "Photos" },
+          { id: "sections", label: t("tabSections") },
+          { id: "templates", label: t("tabTemplates") },
+          { id: "style", label: t("tabStyle") },
+          { id: "photos", label: t("tabPhotos") },
         ]}
       />
 
@@ -640,7 +639,7 @@ export function SiteEditorClient({
               const isHidden = config.hiddenSections.includes(secId);
               const isActive = selectedSection === secId;
               const isCustom = isCustomSectionId(secId);
-              const label = getSectionLabel(secId, config);
+              const label = getTranslatedSectionLabel(secId, config);
 
               return (
                 <div
@@ -688,11 +687,14 @@ export function SiteEditorClient({
                       </span>
                       {isCustom && (
                         <span className="block text-[10px] font-medium text-primary-on-tint leading-tight">
-                          Custom ·{" "}
-                          {CUSTOM_LAYOUT_LABELS[
-                            config.customSections?.find((c) => c.id === secId)
-                              ?.layout ?? "text"
-                          ]}
+                          {t("customBadge", {
+                            layout: t(
+                              `customLayouts.${
+                                config.customSections?.find((c) => c.id === secId)
+                                  ?.layout ?? "text"
+                              }`
+                            ),
+                          })}
                         </span>
                       )}
                     </div>
@@ -752,7 +754,7 @@ export function SiteEditorClient({
                 className="w-full py-2.5 px-3 rounded-[10px] border border-dashed border-primary/50 bg-teal-tint/40 hover:bg-teal-tint text-xs font-semibold text-primary-on-tint inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
               >
                 <Plus className="w-4 h-4" strokeWidth={1.5} />
-                <span>Add custom section</span>
+                <span>{t("addCustomSection")}</span>
               </button>
             </div>
           </>
@@ -761,23 +763,22 @@ export function SiteEditorClient({
         {leftTab === "templates" && (
           <div className="p-1 space-y-3">
             <p className="text-xs text-text-secondary leading-relaxed">
-              Switch the look of your whole website. Your photos, copy, hours and
-              reviews stay exactly as they are. Pick a template to preview it,
-              then apply it.
+              {t("templatesIntro")}
             </p>
 
             {previewTemplate !== null && (
               <div className="sticky top-0 z-10 rounded-[10px] border border-primary/40 bg-teal-tint p-3 space-y-2">
                 <p className="text-xs font-semibold text-primary-on-tint">
-                  Previewing{" "}
-                  {previewTemplate === "classic"
-                    ? "Classic"
-                    : `${getTemplate(previewTemplate)?.name}${
-                        previewTheme && previewTheme !== "default"
-                          ? ` · ${resolveSpec(previewTemplate, previewTheme).themeName}`
-                          : ""
-                      }`}{" "}
-                  — not saved yet
+                  {t("previewingBanner", {
+                    name:
+                      previewTemplate === "classic"
+                        ? "Classic"
+                        : `${getTemplate(previewTemplate)?.name}${
+                            previewTheme && previewTheme !== "default"
+                              ? ` · ${resolveSpec(previewTemplate, previewTheme).themeName}`
+                              : ""
+                          }`,
+                  })}
                 </p>
                 <div className="flex gap-2">
                   <button
@@ -785,7 +786,7 @@ export function SiteEditorClient({
                     onClick={applyPreviewedTemplate}
                     className="flex-1 bg-primary text-white rounded-[10px] py-2 text-xs font-semibold hover:bg-primary-hover transition-colors"
                   >
-                    Apply template
+                    {t("applyTemplate")}
                   </button>
                   <button
                     type="button"
@@ -795,7 +796,7 @@ export function SiteEditorClient({
                     }}
                     className="flex-1 bg-surface border border-border rounded-[10px] py-2 text-xs font-semibold text-text-primary hover:bg-surface-subtle transition-colors"
                   >
-                    Cancel
+                    {t("cancel")}
                   </button>
                 </div>
               </div>
@@ -1726,10 +1727,10 @@ export function SiteEditorClient({
           <div className="rounded-[10px] border border-border bg-surface-subtle/40 p-3.5 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-semibold text-text-primary">
-                WhatsApp
+                {t("whatsappTitle")}
               </span>
               <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-surface-subtle text-text-secondary border border-border">
-                Optional
+                {t("optionalBadge")}
               </span>
             </div>
 
@@ -1748,7 +1749,7 @@ export function SiteEditorClient({
                 }
                 className="rounded border-border text-primary focus:ring-primary"
               />
-              <span>Show WhatsApp button</span>
+              <span>{t("whatsappToggle")}</span>
             </label>
 
             <div className="space-y-1.5">
@@ -1757,7 +1758,7 @@ export function SiteEditorClient({
                   htmlFor="whatsapp-number-input"
                   className="block text-sm font-medium text-text-primary"
                 >
-                  WhatsApp number
+                  {t("whatsappNumber")}
                 </label>
                 {hasPhone && (
                   <button
@@ -1765,7 +1766,7 @@ export function SiteEditorClient({
                     onClick={handleUseBusinessPhone}
                     className="text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
                   >
-                    Use my business phone
+                    {t("useBusinessPhone")}
                   </button>
                 )}
               </div>
@@ -1856,7 +1857,7 @@ export function SiteEditorClient({
           </div>
 
           <Input
-            label="Public Email (optional)"
+            label={t("publicEmailLabel")}
             placeholder="hello@business.com"
             value={config.ownerInputs?.email ?? ""}
             onChange={(e) =>
@@ -1873,10 +1874,10 @@ export function SiteEditorClient({
           <div className="p-3.5 rounded-[12px] border border-border bg-surface space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-semibold text-text-primary">
-                Enquiry form
+                {t("enquiryTitle")}
               </span>
               <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-surface-subtle text-text-secondary border border-border">
-                Optional
+                {t("optionalBadge")}
               </span>
             </div>
 
@@ -1895,20 +1896,20 @@ export function SiteEditorClient({
                 }
                 className="rounded border-border text-primary focus:ring-primary"
               />
-              <span>Show enquiry form</span>
+              <span>{t("enquiryToggle")}</span>
             </label>
 
             <p className="text-xs text-text-secondary leading-relaxed">
-              Visitors can send an enquiry from your Contact section and Contact page. Submissions are saved in your{" "}
+              {t("enquiryHelpBeforeLink")}{" "}
               <a
                 href="/enquiries"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-primary font-medium hover:underline"
               >
-                Enquiries inbox
+                {t("enquiryHelpLink")}
               </a>{" "}
-              and emailed to your verified Google account email when Resend is configured.
+              {t("enquiryHelpAfterLink")}
             </p>
           </div>
         </div>
@@ -2037,7 +2038,7 @@ export function SiteEditorClient({
                 Street View
               </span>
               <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-surface-subtle text-text-secondary border border-border">
-                Optional
+                {t("optionalBadge")}
               </span>
             </div>
             <label className="flex items-center gap-2.5 text-sm font-medium text-text-primary cursor-pointer">
@@ -2055,7 +2056,7 @@ export function SiteEditorClient({
                 }
                 className="rounded border-border text-primary focus:ring-primary"
               />
-              <span>Show Street View embed</span>
+              <span>{t("streetViewToggle")}</span>
             </label>
             <p className="text-xs text-text-secondary leading-relaxed">
               {place.location

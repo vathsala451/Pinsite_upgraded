@@ -1,13 +1,20 @@
 import Link from "next/link";
-import { ArrowLeft, Shield } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Shield } from "lucide-react";
+import { getLocale, getTranslations } from "next-intl/server";
 import { Footer } from "@/components/layout/Footer";
 import { MarketingHeader } from "@/components/layout/MarketingHeader";
+import { normalizeAppLocale } from "@/i18n/config";
 import { getCurrentUser } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
 
 export default async function PrivacyPage() {
-  const user = await getCurrentUser();
+  const [user, rawLocale, t] = await Promise.all([
+    getCurrentUser(),
+    getLocale(),
+    getTranslations("Privacy"),
+  ]);
+  const locale = normalizeAppLocale(rawLocale);
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -19,78 +26,73 @@ export default async function PrivacyPage() {
             href="/"
             className="inline-flex items-center gap-2 text-sm font-medium text-text-secondary hover:text-primary transition-colors"
           >
-            <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
-            <span>Back to Pinsite</span>
+            <ArrowLeft className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+            <span>{t("backToPinsite")}</span>
           </Link>
 
           <div className="bg-surface border border-border rounded-card p-6 sm:p-10 shadow-soft space-y-6">
             <div className="space-y-3 border-b border-border pb-6">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-warning-tint text-text-primary border border-warning/30">
-                <Shield className="w-3.5 h-3.5 text-warning" strokeWidth={1.5} />
-                Draft: owner to review before public launch
-              </span>
+              <div className="flex flex-wrap gap-2">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-warning-tint text-text-primary border border-warning/30">
+                  <Shield className="w-3.5 h-3.5 text-warning shrink-0" strokeWidth={1.5} />
+                  <span>{t("draftBadge")}</span>
+                </span>
+              </div>
+
+              {locale !== "en" && (
+                <div
+                  role="note"
+                  className="flex items-start gap-2.5 p-3.5 rounded-[10px] bg-warning-tint border border-warning/30 text-xs font-medium text-text-primary leading-relaxed"
+                >
+                  <AlertTriangle
+                    className="w-4 h-4 text-warning shrink-0 mt-0.5"
+                    strokeWidth={1.5}
+                  />
+                  <span>{t("translationReviewNotice")}</span>
+                </div>
+              )}
+
               <h1 className="font-headline font-bold text-3xl text-text-primary tracking-tight">
-                Privacy Policy
+                {t("title")}
               </h1>
               <p className="text-sm text-text-secondary leading-relaxed">
-                Plain-language summary of how Pinsite handles account data,
-                Google Business Profile details, and customer enquiry form submissions.
+                {t("intro")}
               </p>
             </div>
 
             <section className="space-y-2">
               <h2 className="font-headline font-semibold text-lg text-text-primary">
-                1. Visitor Enquiries (What is stored &amp; why)
+                {t("s1Title")}
               </h2>
               <p className="text-sm text-text-body leading-relaxed">
-                When a visitor submits an enquiry form on a Pinsite business
-                website, Pinsite stores only the details the visitor submits:
-                name, phone number and/or email address, optional preferred date
-                (when applicable), message, submission time, page language, and
-                email delivery status. We store this in the website&apos;s
-                database so enquiries are never lost if an email notification fails
-                or is delayed, and so the business owner can read and respond from
-                their Enquiries inbox.
+                {t("s1Body")}
               </p>
             </section>
 
             <section className="space-y-2">
               <h2 className="font-headline font-semibold text-lg text-text-primary">
-                2. Who Sees Enquiry Data
+                {t("s2Title")}
               </h2>
               <p className="text-sm text-text-body leading-relaxed">
-                Enquiry submissions are private to the authenticated owner of
-                that Pinsite website. Other Pinsite users cannot view them, and
-                visitor messages or contact details are never shown publicly on
-                the website. When Resend email alerts are enabled, the enquiry
-                is emailed exclusively to the site owner&apos;s verified Google
-                account email, with the visitor&apos;s email (if provided) set as
-                Reply-To.
+                {t("s2Body")}
               </p>
             </section>
 
             <section className="space-y-2">
               <h2 className="font-headline font-semibold text-lg text-text-primary">
-                3. Retention &amp; Deletion
+                {t("s3Title")}
               </h2>
               <p className="text-sm text-text-body leading-relaxed">
-                Enquiries stay in the business owner&apos;s Enquiries inbox until
-                the owner deletes individual enquiries or deletes the website.
-                Deleting a website permanently deletes all stored enquiries
-                associated with that website.
+                {t("s3Body")}
               </p>
             </section>
 
             <section className="space-y-2">
               <h2 className="font-headline font-semibold text-lg text-text-primary">
-                4. Google Maps, Places &amp; Account Sign-In
+                {t("s4Title")}
               </h2>
               <p className="text-sm text-text-body leading-relaxed">
-                Business details, opening hours, photos, and reviews displayed on
-                published websites come from the official Google Places API and
-                owner edits. Map embeds use Google Maps Embed API with Google
-                attribution. Account authentication uses signed HTTP-only session
-                cookies.
+                {t("s4Body")}
               </p>
             </section>
           </div>

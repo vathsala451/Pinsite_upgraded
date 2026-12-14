@@ -1,8 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowDown, MapPin, Navigation, Phone, Star } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 
-export function HeroBeforeAfter() {
+export async function HeroBeforeAfter() {
+  const t = await getTranslations("Landing");
+
   return (
     <div className="w-full bg-surface border border-border rounded-card p-5 sm:p-6 flex flex-col gap-4">
       {/* Before: Maps Listing Card */}
@@ -17,7 +20,7 @@ export function HeroBeforeAfter() {
                 District Roasters
               </span>
               <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-surface border border-border text-text-secondary shrink-0">
-                Sample
+                {t("heroBeforeSample")}
               </span>
             </div>
             <div className="text-xs text-text-secondary flex items-center gap-1.5 mt-0.5 truncate">
@@ -25,12 +28,12 @@ export function HeroBeforeAfter() {
                 className="w-3.5 h-3.5 text-warning fill-warning shrink-0"
                 strokeWidth={1.5}
               />
-              <span>4.7 • Coffee Shop • 100 Feet Rd</span>
+              <span>{t("heroBeforeMeta")}</span>
             </div>
           </div>
         </div>
         <span className="text-[11px] font-medium text-text-secondary hidden sm:inline shrink-0">
-          Maps listing
+          {t("heroBeforeLabel")}
         </span>
       </div>
 
@@ -57,25 +60,25 @@ export function HeroBeforeAfter() {
             pinsite.app/s/district-roasters
           </div>
           <span className="text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-md bg-teal-tint text-primary-on-tint shrink-0">
-            Sample design
+            {t("heroAfterBadge")}
           </span>
         </div>
 
         {/* Mini Rendered Customer Site (Cafe Editorial Theme) */}
         <div className="bg-[#F7F1E8] text-[#2B1D14]">
           {/* Mini sticky bar */}
-          <div className="px-4 py-2.5 flex items-center justify-between border-b border-[#2B1D14]/10">
-            <span className="font-headline font-bold text-xs tracking-tight text-[#2B1D14]">
+          <div className="px-4 py-2.5 flex items-center justify-between border-b border-[#2B1D14]/10 gap-2">
+            <span className="font-headline font-bold text-xs tracking-tight text-[#2B1D14] truncate">
               District Roasters
             </span>
-            <div className="flex items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#2B1D14] text-[#F7F1E8] text-[10px] font-medium">
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#2B1D14] text-[#F7F1E8] text-[10px] font-medium whitespace-nowrap">
                 <Phone className="w-2.5 h-2.5" strokeWidth={1.5} />
-                Call
+                {t("heroAfterCall")}
               </span>
-              <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#C8643B] text-white text-[10px] font-medium">
+              <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#C8643B] text-white text-[10px] font-medium whitespace-nowrap">
                 <Navigation className="w-2.5 h-2.5" strokeWidth={1.5} />
-                Directions
+                {t("heroAfterDirections")}
               </span>
             </div>
           </div>
@@ -92,30 +95,30 @@ export function HeroBeforeAfter() {
             <div className="absolute inset-0 bg-[#2B1D14]/55" />
             <div className="relative z-10 max-w-xs space-y-1.5">
               <span className="inline-block text-[10px] font-medium uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#C8643B] text-white">
-                Open now • Google 4.7 ★
+                {t("heroAfterStatus")}
               </span>
               <h3 className="font-serif text-lg font-semibold text-[#F7F1E8] leading-tight">
-                Coffee worth the detour
+                {t("heroAfterHeadline")}
               </h3>
               <p className="text-[11px] text-[#F7F1E8]/90 line-clamp-2">
-                Single-origin espresso and morning bakes with courtyard seating.
+                {t("heroAfterSubtitle")}
               </p>
             </div>
           </div>
 
           {/* Mini structured data strip */}
           <div className="grid grid-cols-3 divide-x divide-[#2B1D14]/10 bg-white/80 text-[11px]">
-            <div className="p-2.5">
-              <div className="font-semibold text-[#2B1D14]">Hours</div>
-              <div className="text-[#475569] truncate">8:00 AM – 10:30 PM</div>
+            <div className="p-2.5 min-w-0">
+              <div className="font-semibold text-[#2B1D14] truncate">{t("heroStripHoursLabel")}</div>
+              <div className="text-[#475569] truncate">{t("heroStripHoursValue")}</div>
             </div>
-            <div className="p-2.5">
-              <div className="font-semibold text-[#2B1D14]">Highlights</div>
-              <div className="text-[#475569] truncate">Outdoor seating</div>
+            <div className="p-2.5 min-w-0">
+              <div className="font-semibold text-[#2B1D14] truncate">{t("heroStripHighlightsLabel")}</div>
+              <div className="text-[#475569] truncate">{t("heroStripHighlightsValue")}</div>
             </div>
-            <div className="p-2.5">
-              <div className="font-semibold text-[#2B1D14]">Location</div>
-              <div className="text-[#475569] truncate">Map &amp; directions</div>
+            <div className="p-2.5 min-w-0">
+              <div className="font-semibold text-[#2B1D14] truncate">{t("heroStripLocationLabel")}</div>
+              <div className="text-[#475569] truncate">{t("heroStripLocationValue")}</div>
             </div>
           </div>
         </div>

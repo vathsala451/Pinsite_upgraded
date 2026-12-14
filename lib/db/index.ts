@@ -186,6 +186,7 @@ function createSqliteDb(): PostgresJsDatabase<typeof pgSchema> {
     "billing_cycle",
     "billing_cycle TEXT NOT NULL DEFAULT 'monthly'"
   );
+  ensureColumn("users", "preferred_locale", "preferred_locale TEXT");
   ensureColumn("users", "updated_at", "updated_at INTEGER");
   ensureColumn("jobs", "site_id", "site_id TEXT");
   ensureColumn("jobs", "user_id", "user_id TEXT");
@@ -240,7 +241,10 @@ export async function ensureDbReady(): Promise<void> {
         SELECT to_regclass('public.sites') AS sites_reg,
                to_regclass('public.enquiries') AS enquiries_reg
       `;
-      if (existing[0]?.sites_reg && existing[0]?.enquiries_reg) return;
+      if (existing[0]?.sites_reg && existing[0]?.enquiries_reg) {
+        await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS preferred_locale TEXT`;
+        return;
+      }
 
       if (!existing[0]?.sites_reg) {
         await sql`
@@ -270,6 +274,7 @@ export async function ensureDbReady(): Promise<void> {
             notification_prefs JSONB,
             plan TEXT NOT NULL DEFAULT 'free',
             billing_cycle TEXT NOT NULL DEFAULT 'monthly',
+            preferred_locale TEXT,
             created_at BIGINT NOT NULL,
             last_login_at BIGINT NOT NULL,
             updated_at BIGINT

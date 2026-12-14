@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS users (
   notification_prefs JSONB,
   plan TEXT NOT NULL DEFAULT 'free',
   billing_cycle TEXT NOT NULL DEFAULT 'monthly',
+  preferred_locale TEXT,
   created_at BIGINT NOT NULL,
   last_login_at BIGINT NOT NULL,
   updated_at BIGINT

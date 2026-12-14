@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { Footer } from "@/components/layout/Footer";
 import { requirePageUser } from "@/lib/auth/guards";
@@ -16,6 +17,7 @@ export default async function GenerateIndexPage({
   if (placeId) qs.set("placeId", placeId);
   if (template) qs.set("template", template);
   await requirePageUser(`/generate${qs.size ? `?${qs.toString()}` : ""}`);
+  const t = await getTranslations("Generate");
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -24,17 +26,17 @@ export default async function GenerateIndexPage({
         {!placeId ? (
           <Card padding="lg" className="max-w-xl mx-auto space-y-4">
             <h1 className="text-headline-lg text-text-primary">
-              No business selected
+              {t("noBusinessTitle")}
             </h1>
             <p className="text-sm text-text-secondary">
-              Search for a Google Maps business first to generate your website.
+              {t("noBusinessDesc")}
             </p>
             <Link
               href="/select"
               className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
             >
-              <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
-              Go to business search
+              <ArrowLeft className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+              <span>{t("goSearch")}</span>
             </Link>
           </Card>
         ) : (

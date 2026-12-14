@@ -35,6 +35,7 @@ export const users = pgTable("users", {
   billingCycle: text("billing_cycle", { enum: ["monthly", "annual"] })
     .notNull()
     .default("monthly"),
+  preferredLocale: text("preferred_locale"),
   createdAt: bigint("created_at", { mode: "number" }).notNull(),
   lastLoginAt: bigint("last_login_at", { mode: "number" }).notNull(),
   updatedAt: bigint("updated_at", { mode: "number" }),

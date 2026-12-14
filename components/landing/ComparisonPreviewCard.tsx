@@ -12,21 +12,23 @@ import {
   Phone,
   Star,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 type PreviewTab = "overview" | "services" | "hours";
 
 export function ComparisonPreviewCard() {
+  const t = useTranslations("Landing");
   const [tab, setTab] = React.useState<PreviewTab>("overview");
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
       {/* Unformatted Maps Card */}
       <div className="bg-surface border border-border p-6 rounded-card flex flex-col gap-5">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-            Unformatted Maps Card
+            {t("compareBeforeLabel")}
           </span>
-          <MapIcon className="w-4 h-4 text-text-secondary" strokeWidth={1.5} />
+          <MapIcon className="w-4 h-4 text-text-secondary shrink-0" strokeWidth={1.5} />
         </div>
 
         <div className="bg-background border border-border p-5 rounded-card space-y-4 flex-1 flex flex-col justify-between">
@@ -47,11 +49,11 @@ export function ComparisonPreviewCard() {
                     Apex Fitness Studio
                   </h3>
                   <span className="text-[11px] px-2 py-0.5 rounded-md bg-surface-subtle text-text-secondary border border-border shrink-0">
-                    Sample
+                    {t("compareBeforeSample")}
                   </span>
                 </div>
                 <p className="text-xs text-text-secondary mt-1">
-                  Fitness Center • 4.7 ★ • Open 6 AM – 10 PM
+                  {t("compareBeforeMeta")}
                 </p>
               </div>
             </div>
@@ -59,17 +61,17 @@ export function ComparisonPreviewCard() {
             <div className="space-y-2 text-xs text-text-secondary border-t border-border pt-3">
               <div className="flex items-center gap-2">
                 <MapPin className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
-                <span>124 Market St • Buried inside map results</span>
+                <span>{t("compareBeforeLine1")}</span>
               </div>
               <div className="flex items-center gap-2">
                 <Clock className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
-                <span>Hours &amp; programs split across map drawers</span>
+                <span>{t("compareBeforeLine2")}</span>
               </div>
             </div>
           </div>
 
-          <div className="text-xs text-text-secondary border-t border-border pt-3 flex items-center justify-between">
-            <span>Plain directory snippet</span>
+          <div className="text-xs text-text-secondary border-t border-border pt-3 flex items-center justify-between gap-2">
+            <span>{t("compareBeforeFooter")}</span>
             <span className="font-mono text-[11px]">maps.google.com</span>
           </div>
         </div>
@@ -77,41 +79,41 @@ export function ComparisonPreviewCard() {
 
       {/* Structured Pinsite Page */}
       <div className="bg-teal-tint border border-primary/25 p-6 rounded-card flex flex-col gap-5">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-semibold uppercase tracking-wider text-primary-on-tint">
-            Structured Pinsite Page
+            {t("compareAfterLabel")}
           </span>
           <LayoutTemplate
-            className="w-4 h-4 text-primary"
+            className="w-4 h-4 text-primary shrink-0"
             strokeWidth={1.5}
           />
         </div>
 
         <div className="bg-surface border border-border p-5 rounded-card space-y-4 flex-1 flex flex-col justify-between">
           <div className="space-y-3.5">
-            <div className="flex justify-between items-center gap-3">
+            <div className="flex flex-wrap justify-between items-center gap-3">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="font-headline font-semibold text-base text-text-primary truncate">
                   Apex Fitness
                 </span>
                 <span className="text-[11px] px-2 py-0.5 rounded-md bg-teal-tint text-primary-on-tint shrink-0">
-                  Sample
+                  {t("compareBeforeSample")}
                 </span>
               </div>
 
               <div className="flex items-center gap-1 bg-surface-subtle border border-border rounded-lg p-0.5 shrink-0">
                 {(
                   [
-                    { id: "overview", label: "Home" },
-                    { id: "services", label: "Programs" },
-                    { id: "hours", label: "Hours" },
+                    { id: "overview", label: t("compareTabHome") },
+                    { id: "services", label: t("compareTabPrograms") },
+                    { id: "hours", label: t("compareTabHours") },
                   ] as const
                 ).map((item) => (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => setTab(item.id)}
-                    className={`px-2 py-1 rounded-md text-[11px] font-medium transition-colors ${
+                    className={`px-2 py-1 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap ${
                       tab === item.id
                         ? "bg-surface text-text-primary shadow-sm"
                         : "text-text-secondary hover:text-text-primary"
@@ -136,17 +138,17 @@ export function ComparisonPreviewCard() {
                   <div className="absolute inset-0 bg-gradient-to-r from-slate-950/75 via-slate-950/35 to-transparent flex items-end p-3">
                     <div className="text-white">
                       <div className="text-xs font-semibold">
-                        Strength &amp; Conditioning Studio
+                        {t("compareAfterTitle")}
                       </div>
                       <div className="text-[11px] text-white/80 flex items-center gap-1">
-                        <Star className="w-3 h-3 fill-amber-400 text-amber-400" strokeWidth={1.5} />
-                        4.7 on Google • 124 Market St
+                        <Star className="w-3 h-3 fill-amber-400 text-amber-400 shrink-0" strokeWidth={1.5} />
+                        {t("compareAfterMeta")}
                       </div>
                     </div>
                   </div>
                 </div>
                 <p className="text-xs text-text-secondary leading-relaxed">
-                  Structured opening hours, directions, real facility photos, and multi-page navigation arranged for visitors.
+                  {t("compareAfterBody")}
                 </p>
               </>
             )}
@@ -155,18 +157,18 @@ export function ComparisonPreviewCard() {
               <div className="grid grid-cols-2 gap-2.5">
                 <div className="p-3 rounded-lg border border-border bg-background space-y-1">
                   <div className="text-xs font-semibold text-text-primary">
-                    Strength Training
+                    {t("compareAfterProg1Title")}
                   </div>
                   <p className="text-[11px] text-text-secondary">
-                    Free weights, squat racks, and coaching hours.
+                    {t("compareAfterProg1Desc")}
                   </p>
                 </div>
                 <div className="p-3 rounded-lg border border-border bg-background space-y-1">
                   <div className="text-xs font-semibold text-text-primary">
-                    Small Group Turf
+                    {t("compareAfterProg2Title")}
                   </div>
                   <p className="text-[11px] text-text-secondary">
-                    Conditioning sessions with clear daily schedule.
+                    {t("compareAfterProg2Desc")}
                   </p>
                 </div>
               </div>
@@ -175,11 +177,11 @@ export function ComparisonPreviewCard() {
             {tab === "hours" && (
               <div className="p-3 rounded-lg border border-border bg-background space-y-1.5 text-xs">
                 <div className="flex justify-between">
-                  <span className="text-text-secondary">Mon – Fri</span>
+                  <span className="text-text-secondary">{t("compareAfterMonFri")}</span>
                   <span className="font-medium text-text-primary">6:00 AM – 10:00 PM</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-text-secondary">Sat – Sun</span>
+                  <span className="text-text-secondary">{t("compareAfterSatSun")}</span>
                   <span className="font-medium text-text-primary">7:00 AM – 8:00 PM</span>
                 </div>
               </div>
@@ -191,15 +193,15 @@ export function ComparisonPreviewCard() {
               href="/select?q=Apex+Fitness+Studio"
               className="inline-flex items-center gap-1.5 bg-primary hover:bg-primary-hover text-white text-xs font-semibold px-3.5 py-1.5 rounded-full transition-colors"
             >
-              <Phone className="w-3 h-3" strokeWidth={1.5} />
-              <span>Try building yours</span>
+              <Phone className="w-3 h-3 shrink-0" strokeWidth={1.5} />
+              <span>{t("compareAfterTry")}</span>
             </Link>
             <Link
               href="/examples/restaurant"
               className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
             >
-              <span>See live sample</span>
-              <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <span>{t("compareAfterExplore")}</span>
+              <ArrowRight className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
             </Link>
           </div>
         </div>

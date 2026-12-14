@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { APP_LOCALES } from "@/i18n/config";
 import { requireApiUser } from "@/lib/auth/guards";
 import { getUsage } from "@/lib/auth/limits";
 import { db } from "@/lib/db";
@@ -36,6 +37,7 @@ const ProfilePatchSchema = z.object({
     .optional(),
   billingAddress: z.string().trim().max(300).optional(),
   billingCycle: z.enum(["monthly", "annual"]).optional(),
+  preferredLocale: z.enum(APP_LOCALES).optional(),
   notificationPrefs: z
     .object({
       weeklySummary: z.boolean().optional(),
@@ -111,6 +113,7 @@ export async function PATCH(request: Request) {
   if (data.billingEmail !== undefined) updates.billingEmail = data.billingEmail || null;
   if (data.billingAddress !== undefined) updates.billingAddress = data.billingAddress || null;
   if (data.billingCycle !== undefined) updates.billingCycle = data.billingCycle;
+  if (data.preferredLocale !== undefined) updates.preferredLocale = data.preferredLocale;
   if (data.notificationPrefs !== undefined) updates.notificationPrefs = data.notificationPrefs;
 
   await db.update(users).set(updates).where(eq(users.id, auth.user.id));

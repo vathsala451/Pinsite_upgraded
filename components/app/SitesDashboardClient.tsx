@@ -11,6 +11,7 @@ import {
   Plus,
   Search,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -36,25 +37,16 @@ export interface SiteSummaryItem {
   publishedAt: number | null;
 }
 
-const CATEGORY_LABELS: Record<string, string> = {
-  restaurant_cafe: "Food & Drink",
-  hotel_stay: "Hotels & Stays",
-  salon_spa: "Beauty & Spa",
-  clinic: "Healthcare",
-  gym: "Fitness",
-  home_services: "Home Services",
-  retail: "Retail",
-  generic: "Local Business",
-};
-
-function formatRelativeTime(ts: number): string {
-  const diffMin = Math.max(1, Math.floor((Date.now() - ts) / 60000));
-  if (diffMin < 60) return `Last updated ${diffMin}m ago`;
-  const diffHr = Math.floor(diffMin / 60);
-  if (diffHr < 24) return `Last updated ${diffHr}h ago`;
-  const diffDay = Math.floor(diffHr / 24);
-  return `Last updated ${diffDay}d ago`;
-}
+const KNOWN_CATEGORIES = new Set([
+  "restaurant_cafe",
+  "hotel_stay",
+  "salon_spa",
+  "clinic",
+  "gym",
+  "home_services",
+  "retail",
+  "generic",
+]);
 
 function UsageMeter({
   label,
@@ -73,7 +65,7 @@ function UsageMeter({
         <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
           {label}
         </span>
-        <span className="text-sm font-semibold text-text-primary">
+        <span className="text-sm font-semibold text-text-primary shrink-0">
           {used} / {limit}
         </span>
       </div>
@@ -103,6 +95,7 @@ export function SitesDashboardClient({
   userName?: string | null;
   usage: UsageSummary;
 }) {
+  const t = useTranslations("Sites");
   const [sort, setSort] = React.useState<"updated" | "name">("updated");
   const [sitesList, setSitesList] =
     React.useState<SiteSummaryItem[]>(initialSites);
@@ -122,15 +115,27 @@ export function SitesDashboardClient({
 
   const publishedCount = sitesList.filter((s) => s.status === "published").length;
   const draftCount = sitesList.filter((s) => s.status === "draft").length;
-
   const atSiteLimit = sitesList.length >= usage.sites.limit;
   const firstName = userName?.trim().split(/\s+/)[0];
+
+  function categoryLabel(cat: string): string {
+    return KNOWN_CATEGORIES.has(cat) ? t(`categories.${cat}`) : cat;
+  }
+
+  function formatRelativeTime(ts: number): string {
+    const diffMin = Math.max(1, Math.floor((Date.now() - ts) / 60000));
+    if (diffMin < 60) return t("updatedMinutes", { count: diffMin });
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return t("updatedHours", { count: diffHr });
+    const diffDay = Math.floor(diffHr / 24);
+    return t("updatedDays", { count: diffDay });
+  }
 
   async function copyLink(site: SiteSummaryItem) {
     const url = `${window.location.origin}/s/${site.slug}`;
     try {
       await navigator.clipboard.writeText(url);
-      setToast({ open: true, message: "Link copied.", type: "success" });
+      setToast({ open: true, message: t("toastLinkCopied"), type: "success" });
     } catch {
       setToast({ open: true, message: url, type: "info" });
     }
@@ -144,7 +149,7 @@ export function SitesDashboardClient({
       return (
         s.name.toLowerCase().includes(q) ||
         s.slug.toLowerCase().includes(q) ||
-        (CATEGORY_LABELS[s.category] || s.category).toLowerCase().includes(q)
+        categoryLabel(s.category).toLowerCase().includes(q)
       );
     }
     return true;
@@ -173,8 +178,8 @@ export function SitesDashboardClient({
         open: true,
         message:
           nextStatus === "published"
-            ? "Website published."
-            : "Website moved to drafts.",
+            ? t("toastPublished")
+            : t("toastUnpublished"),
         type: "success",
       });
     }
@@ -197,7 +202,7 @@ export function SitesDashboardClient({
         )
       );
       setRenameTarget(null);
-      setToast({ open: true, message: "Website renamed.", type: "success" });
+      setToast({ open: true, message: t("toastRenamed"), type: "success" });
     }
   }
 
@@ -209,78 +214,82 @@ export function SitesDashboardClient({
     if (res.ok) {
       setSitesList((prev) => prev.filter((item) => item.id !== deleteTarget.id));
       setDeleteTarget(null);
-      setToast({ open: true, message: "Website deleted.", type: "info" });
+      setToast({ open: true, message: t("toastDeleted"), type: "info" });
     }
   }
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 py-10 sm:py-12 space-y-8">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-        <div>
-          <div className="flex items-center gap-2 mb-2 text-xs font-semibold uppercase tracking-wider">
-            <span className="text-primary">Dashboard</span>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2 mb-2 text-xs font-semibold uppercase tracking-wider">
+            <span className="text-primary">{t("eyebrow")}</span>
             <span className="text-border">•</span>
             <span className="text-text-secondary">
-              {sitesList.length} Active {sitesList.length === 1 ? "Site" : "Sites"}
+              {sitesList.length === 1
+                ? t("activeCountSingle", { count: sitesList.length })
+                : t("activeCountPlural", { count: sitesList.length })}
             </span>
           </div>
           <h1 className="text-headline-xl text-text-primary">
-            {firstName ? `Welcome back, ${firstName}` : "My websites"}
+            {firstName ? t("welcomeUser", { name: firstName }) : t("myWebsites")}
           </h1>
-          <p className="text-sm text-text-secondary mt-1">
-            Edit, preview and publish your websites.
-          </p>
+          <p className="text-sm text-text-secondary mt-1">{t("subtitle")}</p>
         </div>
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          <div className="w-full sm:w-72">
+          <div className="w-full sm:w-64 lg:w-72">
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search websites..."
+              placeholder={t("searchPlaceholder")}
               leadingIcon={<Search className="w-4 h-4" strokeWidth={1.5} />}
             />
           </div>
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value as typeof sort)}
-            aria-label="Sort websites"
+            aria-label={t("sortAria")}
             className="px-3 py-2.5 bg-surface border border-border rounded-[10px] text-sm text-text-primary focus:outline-none focus:border-primary"
           >
-            <option value="updated">Recently updated</option>
-            <option value="name">Name A–Z</option>
+            <option value="updated">{t("sortUpdated")}</option>
+            <option value="name">{t("sortName")}</option>
           </select>
           {atSiteLimit ? (
             <span
               aria-disabled="true"
               className="inline-flex items-center justify-center gap-2 bg-surface-subtle text-text-secondary border border-border px-5 py-2.5 rounded-[10px] text-sm font-medium whitespace-nowrap cursor-not-allowed"
             >
-              <Plus className="w-4 h-4" strokeWidth={1.5} />
-              <span>Limit reached</span>
+              <Plus className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+              <span>{t("limitReached")}</span>
             </span>
           ) : (
             <Link
               href="/#build"
               className="inline-flex items-center justify-center gap-2 bg-primary text-white px-5 py-2.5 rounded-[10px] text-sm font-medium hover:bg-primary-hover transition-colors whitespace-nowrap"
             >
-              <Plus className="w-4 h-4" strokeWidth={1.5} />
-              <span>New website</span>
+              <Plus className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+              <span>{t("newWebsite")}</span>
             </Link>
           )}
         </div>
       </div>
 
       <div className="grid sm:grid-cols-2 gap-4">
-        <UsageMeter label="Websites" used={sitesList.length} limit={usage.sites.limit} />
         <UsageMeter
-          label="Generations in the last 24h"
+          label={t("usageWebsites")}
+          used={sitesList.length}
+          limit={usage.sites.limit}
+        />
+        <UsageMeter
+          label={t("usageGenerations")}
           used={usage.generationsToday.used}
           limit={usage.generationsToday.limit}
         />
       </div>
       {atSiteLimit && (
         <p className="text-sm text-text-secondary -mt-4">
-          You&apos;ve reached your limit of {usage.sites.limit} websites. Delete one to create another.
+          {t("limitNote", { limit: usage.sites.limit })}
         </p>
       )}
 
@@ -288,24 +297,24 @@ export function SitesDashboardClient({
         activeId={tab}
         onChange={(id) => setTab(id as typeof tab)}
         items={[
-          { id: "all", label: "All sites", count: sitesList.length },
-          { id: "published", label: "Published", count: publishedCount },
-          { id: "draft", label: "Drafts", count: draftCount },
+          { id: "all", label: t("tabAll"), count: sitesList.length },
+          { id: "published", label: t("tabPublished"), count: publishedCount },
+          { id: "draft", label: t("tabDrafts"), count: draftCount },
         ]}
       />
 
       {filtered.length === 0 ? (
         <div className="py-8">
           <EmptyState
-            title="No websites found"
-            description="Get started by turning your real Google Maps business listing into a structured website in seconds."
+            title={t("emptyTitle")}
+            description={t("emptyDescription")}
             action={
               <Link
                 href="/#build"
                 className="inline-flex items-center gap-2 bg-primary text-white px-5 py-2.5 rounded-[10px] text-sm font-medium hover:bg-primary-hover transition-colors"
               >
-                <Plus className="w-4 h-4" strokeWidth={1.5} />
-                <span>New website</span>
+                <Plus className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                <span>{t("newWebsite")}</span>
               </Link>
             }
           />
@@ -319,6 +328,7 @@ export function SitesDashboardClient({
             >
               <div className="flex items-center gap-4 min-w-0">
                 {site.uploadedHeroUrl || site.heroPhotoName ? (
+                  // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={
                       site.uploadedHeroUrl ||
@@ -344,15 +354,21 @@ export function SitesDashboardClient({
                       variant={site.status === "published" ? "teal" : "subtle"}
                       pill
                     >
-                      {site.status === "published" ? "Published" : "Draft"}
+                      {site.status === "published"
+                        ? t("publishedBadge")
+                        : t("draftBadge")}
                     </Chip>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 text-xs text-text-secondary">
-                    <span>{CATEGORY_LABELS[site.category] || site.category}</span>
+                    <span>{categoryLabel(site.category)}</span>
                     {getTemplate(site.template) && (
                       <>
                         <span>•</span>
-                        <span>{getTemplate(site.template)!.name} template</span>
+                        <span>
+                          {t("templateLabel", {
+                            name: getTemplate(site.template)!.name,
+                          })}
+                        </span>
                       </>
                     )}
                     <span>•</span>
@@ -364,20 +380,20 @@ export function SitesDashboardClient({
                       onClick={() => void copyLink(site)}
                       className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline"
                     >
-                      <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
-                      Copy link /s/{site.slug}
+                      <Copy className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+                      <span>{t("copyLinkPath", { slug: site.slug })}</span>
                     </button>
                   )}
                 </div>
               </div>
 
-              <div className="flex items-center justify-between md:justify-end gap-2 pt-3 md:pt-0 border-t md:border-t-0 border-border relative shrink-0">
+              <div className="flex flex-wrap items-center justify-between md:justify-end gap-2 pt-3 md:pt-0 border-t md:border-t-0 border-border relative shrink-0">
                 <Link
                   href={`/editor/${site.id}`}
                   className="px-3 py-1.5 rounded-lg text-sm font-medium text-primary hover:bg-teal-tint transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
                 >
-                  <Edit3 className="w-4 h-4" strokeWidth={1.5} />
-                  <span>Open editor</span>
+                  <Edit3 className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                  <span>{t("openEditor")}</span>
                 </Link>
                 <Link
                   href={
@@ -386,16 +402,16 @@ export function SitesDashboardClient({
                       : `/s/${site.slug}?preview=1`
                   }
                   target="_blank"
-                  className="px-3 py-1.5 rounded-lg text-sm font-medium text-text-secondary hover:text-text-primary hover:bg-surface-subtle transition-colors inline-flex items-center gap-1.5"
+                  className="px-3 py-1.5 rounded-lg text-sm font-medium text-text-secondary hover:text-text-primary hover:bg-surface-subtle transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
                 >
-                  <Eye className="w-4 h-4" strokeWidth={1.5} />
-                  <span>Preview</span>
+                  <Eye className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                  <span>{t("preview")}</span>
                 </Link>
 
                 <div className="relative">
                   <button
                     type="button"
-                    aria-label="More actions"
+                    aria-label={t("moreActions")}
                     onClick={() =>
                       setOpenMenuId(openMenuId === site.id ? null : site.id)
                     }
@@ -405,13 +421,15 @@ export function SitesDashboardClient({
                   </button>
 
                   {openMenuId === site.id && (
-                    <div className="absolute right-0 mt-1 w-44 bg-surface border border-border rounded-[10px] shadow-soft py-1.5 z-20 text-sm">
+                    <div className="absolute right-0 mt-1 w-48 bg-surface border border-border rounded-[10px] shadow-soft py-1.5 z-20 text-sm">
                       <button
                         type="button"
                         onClick={() => handleTogglePublish(site)}
                         className="w-full text-left px-3.5 py-2 hover:bg-surface-subtle text-text-primary"
                       >
-                        {site.status === "published" ? "Unpublish" : "Publish"}
+                        {site.status === "published"
+                          ? t("unpublish")
+                          : t("publish")}
                       </button>
                       <button
                         type="button"
@@ -422,7 +440,7 @@ export function SitesDashboardClient({
                         }}
                         className="w-full text-left px-3.5 py-2 hover:bg-surface-subtle text-text-primary"
                       >
-                        Rename
+                        {t("rename")}
                       </button>
                       <button
                         type="button"
@@ -432,7 +450,7 @@ export function SitesDashboardClient({
                         }}
                         className="w-full text-left px-3.5 py-2 hover:bg-error-tint text-error"
                       >
-                        Delete
+                        {t("delete")}
                       </button>
                     </div>
                   )}
@@ -447,25 +465,22 @@ export function SitesDashboardClient({
       <Modal
         open={Boolean(renameTarget)}
         onClose={() => setRenameTarget(null)}
-        title="Rename website"
+        title={t("renameModalTitle")}
         maxWidthClass="max-w-md"
       >
         <form onSubmit={handleRenameSubmit} className="space-y-4">
           <Input
-            label="Website Title"
+            label={t("renameLabel")}
             value={renameValue}
             onChange={(e) => setRenameValue(e.target.value)}
             autoFocus
           />
           <div className="flex justify-end gap-2">
-            <Button
-              variant="secondary"
-              onClick={() => setRenameTarget(null)}
-            >
-              Cancel
+            <Button variant="secondary" onClick={() => setRenameTarget(null)}>
+              {t("cancel")}
             </Button>
             <Button type="submit" variant="primary">
-              Save name
+              {t("saveName")}
             </Button>
           </div>
         </form>
@@ -475,24 +490,21 @@ export function SitesDashboardClient({
       <Modal
         open={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}
-        title="Delete website"
+        title={t("deleteModalTitle")}
         maxWidthClass="max-w-md"
       >
         <div className="space-y-4">
           <p className="text-sm text-text-secondary leading-relaxed">
-            Are you sure you want to delete{" "}
-            <strong className="text-text-primary">{deleteTarget?.name}</strong>?
-            This removes the draft/published website configuration.
+            {t("deleteConfirmPrefix")}{" "}
+            <strong className="text-text-primary">{deleteTarget?.name}</strong>
+            {t("deleteConfirmSuffix")}
           </p>
           <div className="flex justify-end gap-2">
-            <Button
-              variant="secondary"
-              onClick={() => setDeleteTarget(null)}
-            >
-              Cancel
+            <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
+              {t("cancel")}
             </Button>
             <Button variant="danger" onClick={handleDeleteConfirm}>
-              Delete website
+              {t("deleteConfirmBtn")}
             </Button>
           </div>
         </div>
@@ -502,7 +514,7 @@ export function SitesDashboardClient({
         open={toast.open}
         message={toast.message}
         type={toast.type}
-        onClose={() => setToast((t) => ({ ...t, open: false }))}
+        onClose={() => setToast((prev) => ({ ...prev, open: false }))}
       />
     </div>
   );

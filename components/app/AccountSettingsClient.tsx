@@ -21,6 +21,8 @@ import {
   ShieldCheck,
   User,
 } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { APP_LOCALES, LOCALE_LABELS, normalizeAppLocale, type AppLocale } from "@/i18n/config";
 import type { UsageSummary } from "@/lib/auth/limits";
 import type { NotificationPrefs } from "@/lib/db/schema";
 
@@ -41,6 +43,7 @@ export interface AccountProfileData {
   notificationPrefs: NotificationPrefs | null;
   plan: "free" | "starter" | "growth";
   billingCycle: "monthly" | "annual";
+  preferredLocale?: string | null;
   createdAt: number;
   lastLoginAt: number;
   hasPassword: boolean;
@@ -81,6 +84,8 @@ export function AccountSettingsClient({
   initialTab,
 }: AccountSettingsClientProps) {
   const router = useRouter();
+  const activeLocale = normalizeAppLocale(useLocale());
+  const t = useTranslations("Settings");
   const validTab: SettingsTab =
     initialTab === "notifications" ||
     initialTab === "password" ||
@@ -91,6 +96,9 @@ export function AccountSettingsClient({
 
   const [tab, setTab] = React.useState<SettingsTab>(validTab);
   const [profile, setProfile] = React.useState<AccountProfileData>(initialProfile);
+  const [preferredLocale, setPreferredLocale] = React.useState<AppLocale>(
+    normalizeAppLocale(initialProfile.preferredLocale ?? activeLocale)
+  );
 
   // Profile form state
   const [name, setName] = React.useState(initialProfile.name ?? "");
@@ -161,7 +169,7 @@ export function AccountSettingsClient({
       if (!res.ok || !data.ok || !data.profile) {
         setFeedback({
           type: "error",
-          text: data.error || "Failed to save changes.",
+          text: data.error || t("errSaveSettings"),
         });
         return;
       }
@@ -171,7 +179,7 @@ export function AccountSettingsClient({
     } catch {
       setFeedback({
         type: "error",
-        text: "Network error saving settings.",
+        text: t("errNetworkSave"),
       });
     } finally {
       setSaving(false);
@@ -180,6 +188,13 @@ export function AccountSettingsClient({
 
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
+    if (preferredLocale !== activeLocale) {
+      await fetch("/api/locale", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ locale: preferredLocale }),
+      }).catch(() => null);
+    }
     await savePatch(
       {
         name,
@@ -189,8 +204,9 @@ export function AccountSettingsClient({
         location,
         websiteUrl,
         bio,
+        preferredLocale,
       },
-      "Profile details saved."
+      t("savedProfile")
     );
   }
 
@@ -204,7 +220,7 @@ export function AccountSettingsClient({
           productUpdates,
         },
       },
-      "Notification preferences saved."
+      t("savedNotifications")
     );
   }
 
@@ -217,7 +233,7 @@ export function AccountSettingsClient({
         billingAddress,
         billingCycle,
       },
-      "Billing details saved."
+      t("savedBilling")
     );
   }
 
@@ -225,7 +241,7 @@ export function AccountSettingsClient({
     e.preventDefault();
     setFeedback(null);
     if (newPassword !== confirmPassword) {
-      setFeedback({ type: "error", text: "New passwords do not match." });
+      setFeedback({ type: "error", text: t("errPasswordMismatch") });
       return;
     }
     setSaving(true);
@@ -242,7 +258,7 @@ export function AccountSettingsClient({
       if (!res.ok || !data.ok) {
         setFeedback({
           type: "error",
-          text: data.error || "Could not update password.",
+          text: data.error || t("errPasswordUpdate"),
         });
         return;
       }
@@ -253,11 +269,11 @@ export function AccountSettingsClient({
       setFeedback({
         type: "success",
         text: profile.hasPassword
-          ? "Password updated."
-          : "Password set. You can now sign in with Email or Google.",
+          ? t("savedPasswordUpdated")
+          : t("savedPasswordSet"),
       });
     } catch {
-      setFeedback({ type: "error", text: "Network error updating password." });
+      setFeedback({ type: "error", text: t("errNetworkPassword") });
     } finally {
       setSaving(false);
     }
@@ -340,8 +356,8 @@ export function AccountSettingsClient({
             href="/sites"
             className="inline-flex items-center gap-2 text-xs font-semibold text-text-secondary hover:text-primary transition-colors"
           >
-            <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
-            Back to My websites
+            <ArrowLeft className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+            <span>{t("backToSites")}</span>
           </Link>
 
           <div className="flex items-center gap-3 pb-4 border-b border-border">
@@ -360,7 +376,7 @@ export function AccountSettingsClient({
             </div>
             <div className="min-w-0">
               <p className="text-sm font-semibold text-text-primary truncate">
-                {profile.name || "Pinsite Account"}
+                {profile.name || t("defaultAccountName")}
               </p>
               <p className="text-xs text-text-secondary truncate">{profile.email}</p>
             </div>
@@ -368,7 +384,7 @@ export function AccountSettingsClient({
 
           <div className="space-y-1">
             <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-text-secondary mb-1.5">
-              Account
+              {t("navAccount")}
             </p>
             <button
               type="button"
@@ -376,7 +392,7 @@ export function AccountSettingsClient({
               className={navBtnClass(tab === "profile")}
             >
               <User className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-              Profile
+              <span>{t("navProfile")}</span>
             </button>
             <button
               type="button"
@@ -384,13 +400,13 @@ export function AccountSettingsClient({
               className={navBtnClass(tab === "notifications")}
             >
               <Bell className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-              Notifications
+              <span>{t("navNotifications")}</span>
             </button>
           </div>
 
           <div className="space-y-1">
             <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-text-secondary mb-1.5">
-              Security
+              {t("navSecurity")}
             </p>
             <button
               type="button"
@@ -398,14 +414,14 @@ export function AccountSettingsClient({
               className={navBtnClass(tab === "password")}
             >
               <Lock className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-              Password
+              <span>{t("navPassword")}</span>
             </button>
           </div>
 
           {sites.length > 0 && (
             <div className="space-y-1">
               <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-text-secondary mb-1.5">
-                Websites ({sites.length})
+                {t("navWebsites", { count: sites.length })}
               </p>
               {sites.map((site) => (
                 <Link
@@ -415,7 +431,7 @@ export function AccountSettingsClient({
                 >
                   <span className="truncate">{site.name}</span>
                   <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-surface-subtle border border-border text-text-secondary shrink-0">
-                    {site.status === "published" ? "Live" : "Draft"}
+                    {site.status === "published" ? t("statusLive") : t("statusDraft")}
                   </span>
                 </Link>
               ))}
@@ -424,7 +440,7 @@ export function AccountSettingsClient({
 
           <div className="space-y-1">
             <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-text-secondary mb-1.5">
-              Billing
+              {t("navBilling")}
             </p>
             <button
               type="button"
@@ -432,7 +448,7 @@ export function AccountSettingsClient({
               className={navBtnClass(tab === "billing")}
             >
               <CreditCard className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-              Manage Billing
+              <span>{t("navManageBilling")}</span>
             </button>
             <button
               type="button"
@@ -440,7 +456,7 @@ export function AccountSettingsClient({
               className={navBtnClass(tab === "plans")}
             >
               <Layers className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-              Plans
+              <span>{t("navPlans")}</span>
             </button>
           </div>
         </aside>
@@ -463,9 +479,11 @@ export function AccountSettingsClient({
           {tab === "profile" && (
             <div className="space-y-6">
               <div>
-                <h1 className="text-headline-lg text-text-primary">Profile</h1>
+                <h1 className="text-headline-lg text-text-primary">
+                  {t("profileHeading")}
+                </h1>
                 <p className="text-sm text-text-secondary mt-1">
-                  Your personal and business account details across all of your Pinsite websites.
+                  {t("profileSubheading")}
                 </p>
               </div>
 
@@ -490,11 +508,13 @@ export function AccountSettingsClient({
                     </div>
                     <div>
                       <p className="text-base font-semibold text-text-primary">
-                        {profile.name || "Your account"}
+                        {profile.name || t("yourAccount")}
                       </p>
                       <p className="text-xs text-text-secondary">
-                        Member since {formatDate(profile.createdAt)} · Last sign-in{" "}
-                        {formatDate(profile.lastLoginAt)}
+                        {t("memberSince", {
+                          joined: formatDate(profile.createdAt),
+                          lastLogin: formatDate(profile.lastLoginAt),
+                        })}
                       </p>
                     </div>
                   </div>
@@ -502,14 +522,14 @@ export function AccountSettingsClient({
                   <div className="flex flex-wrap items-center gap-2">
                     {profile.hasGoogle && (
                       <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-teal-tint text-primary-on-tint border border-primary/20">
-                        <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.5} />
-                        Google linked
+                        <ShieldCheck className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+                        {t("googleLinked")}
                       </span>
                     )}
                     {profile.hasPassword && (
                       <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-surface-subtle text-text-secondary border border-border">
-                        <Mail className="w-3.5 h-3.5" strokeWidth={1.5} />
-                        Email password active
+                        <Mail className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+                        {t("emailPasswordActive")}
                       </span>
                     )}
                   </div>
@@ -521,7 +541,7 @@ export function AccountSettingsClient({
                       htmlFor="profile-email"
                       className="block text-sm font-medium text-text-primary"
                     >
-                      Email
+                      {t("emailLabel")}
                     </label>
                     <input
                       id="profile-email"
@@ -537,7 +557,7 @@ export function AccountSettingsClient({
                       htmlFor="profile-name"
                       className="block text-sm font-medium text-text-primary"
                     >
-                      Display name
+                      {t("displayNameLabel")}
                     </label>
                     <input
                       id="profile-name"
@@ -546,7 +566,7 @@ export function AccountSettingsClient({
                       maxLength={80}
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder="Your full name"
+                      placeholder={t("displayNamePlaceholder")}
                       className={inputClass}
                     />
                   </div>
@@ -556,7 +576,7 @@ export function AccountSettingsClient({
                       htmlFor="profile-phone"
                       className="block text-sm font-medium text-text-primary"
                     >
-                      Phone number
+                      {t("phoneLabel")}
                     </label>
                     <div className="relative">
                       <Phone
@@ -580,7 +600,7 @@ export function AccountSettingsClient({
                       htmlFor="profile-company"
                       className="block text-sm font-medium text-text-primary"
                     >
-                      Business / Company name
+                      {t("companyLabel")}
                     </label>
                     <div className="relative">
                       <Building2
@@ -604,7 +624,7 @@ export function AccountSettingsClient({
                       htmlFor="profile-role"
                       className="block text-sm font-medium text-text-primary"
                     >
-                      Role / Title
+                      {t("roleLabel")}
                     </label>
                     <input
                       id="profile-role"
@@ -622,7 +642,7 @@ export function AccountSettingsClient({
                       htmlFor="profile-location"
                       className="block text-sm font-medium text-text-primary"
                     >
-                      City / Location
+                      {t("locationLabel")}
                     </label>
                     <div className="relative">
                       <MapPin
@@ -646,7 +666,7 @@ export function AccountSettingsClient({
                       htmlFor="profile-website"
                       className="block text-sm font-medium text-text-primary"
                     >
-                      Primary website or portfolio URL
+                      {t("websiteLabel")}
                     </label>
                     <div className="relative">
                       <Globe
@@ -667,10 +687,34 @@ export function AccountSettingsClient({
 
                   <div className="space-y-1.5 sm:col-span-2">
                     <label
+                      htmlFor="profile-language"
+                      className="block text-sm font-medium text-text-primary"
+                    >
+                      {t("languageLabel")}
+                    </label>
+                    <select
+                      id="profile-language"
+                      value={preferredLocale}
+                      onChange={(e) => setPreferredLocale(normalizeAppLocale(e.target.value))}
+                      className={inputClass}
+                    >
+                      {APP_LOCALES.map((code) => (
+                        <option key={code} value={code}>
+                          {LOCALE_LABELS[code].native}
+                          {LOCALE_LABELS[code].native !== LOCALE_LABELS[code].english
+                            ? ` (${LOCALE_LABELS[code].english})`
+                            : ""}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <label
                       htmlFor="profile-bio"
                       className="block text-sm font-medium text-text-primary"
                     >
-                      Bio / Notes
+                      {t("bioLabel")}
                     </label>
                     <textarea
                       id="profile-bio"
@@ -707,7 +751,7 @@ export function AccountSettingsClient({
                     className="inline-flex items-center gap-2 bg-primary text-white px-5 py-2.5 rounded-[10px] text-sm font-semibold hover:bg-primary-hover transition-colors disabled:opacity-60"
                   >
                     {saving && <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.5} />}
-                    <span>{saving ? "Saving..." : "Save changes"}</span>
+                    <span>{saving ? t("saving") : t("saveProfile")}</span>
                   </button>
                 </div>
               </form>
@@ -717,9 +761,11 @@ export function AccountSettingsClient({
           {tab === "notifications" && (
             <div className="space-y-6">
               <div>
-                <h1 className="text-headline-lg text-text-primary">Notifications</h1>
+                <h1 className="text-headline-lg text-text-primary">
+                  {t("notificationsHeading")}
+                </h1>
                 <p className="text-sm text-text-secondary mt-1">
-                  Choose which email preferences are saved for your account.
+                  {t("notificationsSubheading")}
                 </p>
               </div>
 
@@ -730,22 +776,22 @@ export function AccountSettingsClient({
                 {[
                   {
                     id: "weekly",
-                    label: "Weekly website summary",
-                    desc: "Digest of published websites, hours sync status, and review highlights.",
+                    label: t("notifWeeklyTitle"),
+                    desc: t("notifWeeklyDesc"),
                     checked: weeklySummary,
                     onChange: setWeeklySummary,
                   },
                   {
                     id: "places",
-                    label: "Google Places refresh alerts",
-                    desc: "Notify when Google Maps opening hours or contact details change.",
+                    label: t("notifPlacesTitle"),
+                    desc: t("notifPlacesDesc"),
                     checked: placesRefreshAlerts,
                     onChange: setPlacesRefreshAlerts,
                   },
                   {
                     id: "updates",
-                    label: "New templates & product updates",
-                    desc: "Occasional notes when new industry templates or theme variants launch.",
+                    label: t("notifProductTitle"),
+                    desc: t("notifProductDesc"),
                     checked: productUpdates,
                     onChange: setProductUpdates,
                   },
@@ -774,7 +820,7 @@ export function AccountSettingsClient({
                     className="inline-flex items-center gap-2 bg-primary text-white px-5 py-2.5 rounded-[10px] text-sm font-semibold hover:bg-primary-hover transition-colors disabled:opacity-60"
                   >
                     {saving && <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.5} />}
-                    <span>{saving ? "Saving..." : "Save preferences"}</span>
+                    <span>{saving ? t("saving") : t("savePreferences")}</span>
                   </button>
                 </div>
               </form>
@@ -784,11 +830,9 @@ export function AccountSettingsClient({
           {tab === "password" && (
             <div className="space-y-6">
               <div>
-                <h1 className="text-headline-lg text-text-primary">Password</h1>
+                <h1 className="text-headline-lg text-text-primary">{t("passwordHeading")}</h1>
                 <p className="text-sm text-text-secondary mt-1">
-                  {profile.hasPassword
-                    ? "Update the password used to sign in with your email address."
-                    : "Set a password so you can sign in with Email in addition to Google."}
+                  {t("passwordSubheading")}
                 </p>
               </div>
 
@@ -864,10 +908,10 @@ export function AccountSettingsClient({
                   {saving && <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.5} />}
                   <span>
                     {saving
-                      ? "Updating..."
+                      ? t("saving")
                       : profile.hasPassword
-                        ? "Update password"
-                        : "Set password"}
+                        ? t("updatePassword")
+                        : t("setPassword")}
                   </span>
                 </button>
               </form>
@@ -877,9 +921,9 @@ export function AccountSettingsClient({
           {tab === "billing" && (
             <div className="space-y-6">
               <div>
-                <h1 className="text-headline-lg text-text-primary">Manage Billing</h1>
+                <h1 className="text-headline-lg text-text-primary">{t("billingHeading")}</h1>
                 <p className="text-sm text-text-secondary mt-1">
-                  Review your current plan, live workspace usage, and billing contact details.
+                  {t("billingSubheading")}
                 </p>
               </div>
 
@@ -887,7 +931,7 @@ export function AccountSettingsClient({
                 <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-border">
                   <div>
                     <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-                      Current plan
+                      {t("currentPlanBadge")}
                     </span>
                     <div className="flex items-center gap-3 mt-1">
                       <span className="text-2xl font-headline font-bold text-text-primary capitalize">
@@ -910,7 +954,7 @@ export function AccountSettingsClient({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="p-4 rounded-[10px] border border-border bg-background">
                     <div className="flex items-center justify-between text-xs text-text-secondary mb-2">
-                      <span>Websites used</span>
+                      <span>{t("usageSites")}</span>
                       <span className="font-semibold text-text-primary">
                         {initialUsage.sites.used} / {initialUsage.sites.limit}
                       </span>
@@ -933,7 +977,7 @@ export function AccountSettingsClient({
 
                   <div className="p-4 rounded-[10px] border border-border bg-background">
                     <div className="flex items-center justify-between text-xs text-text-secondary mb-2">
-                      <span>AI generations today (24h)</span>
+                      <span>{t("usageGenerations")}</span>
                       <span className="font-semibold text-text-primary">
                         {initialUsage.generationsToday.used} /{" "}
                         {initialUsage.generationsToday.limit}
@@ -958,7 +1002,7 @@ export function AccountSettingsClient({
                 </div>
 
                 <div className="rounded-[10px] bg-teal-tint border border-primary/20 px-4 py-3 text-xs text-primary-on-tint">
-                  Billing preview: paid checkout and invoices are not active yet. You are on the Free plan with no charges.
+                  {t("billingPreviewBanner")}
                 </div>
               </div>
 
@@ -1036,7 +1080,7 @@ export function AccountSettingsClient({
                     className="inline-flex items-center gap-2 bg-primary text-white px-5 py-2.5 rounded-[10px] text-sm font-semibold hover:bg-primary-hover transition-colors disabled:opacity-60"
                   >
                     {saving && <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.5} />}
-                    <span>{saving ? "Saving..." : "Save billing details"}</span>
+                    <span>{saving ? t("saving") : t("saveBilling")}</span>
                   </button>
                 </div>
               </form>
@@ -1046,16 +1090,16 @@ export function AccountSettingsClient({
           {tab === "plans" && (
             <div className="space-y-6">
               <div>
-                <h1 className="text-headline-lg text-text-primary">Plans &amp; pricing</h1>
+                <h1 className="text-headline-lg text-text-primary">{t("plansHeading")}</h1>
                 <p className="text-sm text-text-secondary mt-1">
-                  Compare Pinsite workspace plans. Paid upgrades are currently in preview.
+                  {t("plansSubheading")}
                 </p>
               </div>
 
               <div className="bg-surface border border-border rounded-card p-6 flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-                    Current plan
+                    {t("currentPlanBadge")}
                   </p>
                   <p className="text-2xl font-headline font-bold text-text-primary capitalize mt-1">
                     {profile.plan}
@@ -1125,7 +1169,7 @@ export function AccountSettingsClient({
 
                     {p.current ? (
                       <div className="w-full text-center py-2.5 rounded-[10px] bg-surface-subtle border border-border text-xs font-semibold text-text-secondary">
-                        Current plan
+                        {t("currentPlanBadge")}
                       </div>
                     ) : (
                       <button
@@ -1134,7 +1178,7 @@ export function AccountSettingsClient({
                         aria-disabled="true"
                         className="w-full py-2.5 rounded-[10px] bg-surface-subtle border border-border text-xs font-semibold text-text-secondary cursor-not-allowed opacity-80"
                       >
-                        Coming soon
+                        {t("comingSoon")}
                       </button>
                     )}
                   </div>

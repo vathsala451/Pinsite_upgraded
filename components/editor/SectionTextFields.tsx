@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import {
   isBuiltinSectionId,
   type BuiltinSectionId,
@@ -12,40 +13,40 @@ type Field = "eyebrow" | "title" | "body" | "cta";
 
 interface FieldDef {
   field: Field;
-  label: string;
+  labelKey: string;
   max: number;
   multiline?: boolean;
   /** Only shown on template layouts (classic layouts don't render it). */
   templateOnly?: boolean;
 }
 
-const EYEBROW: FieldDef = { field: "eyebrow", label: "Small label above the title", max: 60, templateOnly: true };
-const TITLE: FieldDef = { field: "title", label: "Section title", max: 120 };
-const BODY: FieldDef = { field: "body", label: "Intro text under the title", max: 600, multiline: true, templateOnly: true };
+const EYEBROW: FieldDef = { field: "eyebrow", labelKey: "fieldEyebrow", max: 60, templateOnly: true };
+const TITLE: FieldDef = { field: "title", labelKey: "fieldTitle", max: 120 };
+const BODY: FieldDef = { field: "body", labelKey: "fieldBody", max: 600, multiline: true, templateOnly: true };
 
 const FIELDS: Record<BuiltinSectionId, FieldDef[]> = {
-  hero: [{ ...EYEBROW, label: "Small label above the headline" }],
+  hero: [{ ...EYEBROW, labelKey: "fieldHeroEyebrow" }],
   about: [EYEBROW],
-  highlights: [EYEBROW, { ...TITLE, label: "Heading above the cards" }, BODY],
+  highlights: [EYEBROW, { ...TITLE, labelKey: "fieldHighlightsTitle" }, BODY],
   services: [EYEBROW, TITLE, BODY],
   gallery: [EYEBROW, TITLE, BODY],
   reviews: [EYEBROW, TITLE, BODY],
   hours: [EYEBROW, TITLE, BODY],
   location: [EYEBROW, TITLE, BODY],
   contact: [
-    { ...TITLE, label: "Heading" },
-    { field: "body", label: "Text under the heading", max: 600, multiline: true },
-    { field: "cta", label: "Directions button label", max: 48, templateOnly: true },
+    { ...TITLE, labelKey: "fieldContactTitle" },
+    { field: "body", labelKey: "fieldContactBody", max: 600, multiline: true },
+    { field: "cta", labelKey: "fieldContactCta", max: 48, templateOnly: true },
   ],
 };
 
-const DEFAULT_HINT: Partial<Record<BuiltinSectionId, Partial<Record<Field, string>>>> = {
-  hero: { eyebrow: "Your business type" },
-  gallery: { title: "A look inside" },
-  reviews: { title: "What people say" },
-  hours: { title: "When to visit" },
-  location: { title: "Location" },
-  contact: { title: "Your button text", body: "Your address", cta: "Directions" },
+const DEFAULT_HINT_KEY: Partial<Record<BuiltinSectionId, Partial<Record<Field, string>>>> = {
+  hero: { eyebrow: "hintBusinessType" },
+  gallery: { title: "hintGalleryTitle" },
+  reviews: { title: "hintReviewsTitle" },
+  hours: { title: "hintHoursTitle" },
+  location: { title: "hintLocationTitle" },
+  contact: { title: "hintContactTitle", body: "hintContactBody", cta: "hintContactCta" },
 };
 
 const inputClass =
@@ -62,29 +63,32 @@ export function SectionTextFields({
   hasTemplate: boolean;
   onChange: (id: string, field: Field, value: string) => void;
 }) {
+  const t = useTranslations("Editor");
   if (!isBuiltinSectionId(section)) return null;
   const defs = FIELDS[section].filter((f) => hasTemplate || !f.templateOnly);
   const showFooter = section === "contact" && hasTemplate;
   if (defs.length === 0 && !showFooter) return null;
-  const hints = DEFAULT_HINT[section] ?? {};
+  const hintKeys = DEFAULT_HINT_KEY[section] ?? {};
 
   return (
     <div className="pt-4 border-t border-border space-y-3" data-testid="section-text-fields">
       <div>
         <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary block">
-          Section text
+          {t("sectionTextTitle")}
         </span>
         <p className="text-xs text-text-secondary mt-0.5">
-          Change the wording shown on your site. Leave a field empty to use the default.
+          {t("sectionTextSubtitle")}
         </p>
       </div>
       {defs.map((def) => {
         const value = copy?.[section]?.[def.field] ?? "";
         const id = `copy-${section}-${def.field}`;
+        const hintKey = hintKeys[def.field];
+        const placeholderText = hintKey ? t(`sectionFields.${hintKey}`) : t("sectionFields.hintDefault");
         return (
           <div key={def.field} className="space-y-1">
             <label htmlFor={id} className="block text-xs font-medium text-text-primary">
-              {def.label}
+              {t(`sectionFields.${def.labelKey}`)}
             </label>
             {def.multiline ? (
               <textarea
@@ -92,7 +96,7 @@ export function SectionTextFields({
                 rows={3}
                 maxLength={def.max}
                 value={value}
-                placeholder={hints[def.field] ?? "Default"}
+                placeholder={placeholderText}
                 onChange={(e) => onChange(section, def.field, e.target.value)}
                 className={`${inputClass} resize-y`}
               />
@@ -102,7 +106,7 @@ export function SectionTextFields({
                 type="text"
                 maxLength={def.max}
                 value={value}
-                placeholder={hints[def.field] ?? "Default"}
+                placeholder={placeholderText}
                 onChange={(e) => onChange(section, def.field, e.target.value)}
                 className={inputClass}
               />
@@ -113,14 +117,14 @@ export function SectionTextFields({
       {showFooter && (
         <div className="space-y-1">
           <label htmlFor="copy-footer-body" className="block text-xs font-medium text-text-primary">
-            Footer tagline
+            {t("footerTaglineLabel")}
           </label>
           <input
             id="copy-footer-body"
             type="text"
             maxLength={600}
             value={copy?.footer?.body ?? ""}
-            placeholder="Your business type"
+            placeholder={t("sectionFields.hintBusinessType")}
             onChange={(e) => onChange("footer", "body", e.target.value)}
             className={inputClass}
           />
@@ -128,7 +132,7 @@ export function SectionTextFields({
       )}
       {!hasTemplate && (
         <p className="text-xs text-text-secondary leading-relaxed">
-          Want a small label and intro text on every section too? Pick a template in the Templates tab.
+          {t("templateHintNotice")}
         </p>
       )}
     </div>

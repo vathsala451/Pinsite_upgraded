@@ -32,6 +32,7 @@ export const users = sqliteTable("users", {
   billingCycle: text("billing_cycle", { enum: ["monthly", "annual"] })
     .notNull()
     .default("monthly"),
+  preferredLocale: text("preferred_locale"),
   createdAt: integer("created_at", { mode: "number" }).notNull(),
   lastLoginAt: integer("last_login_at", { mode: "number" }).notNull(),
   updatedAt: integer("updated_at", { mode: "number" }),
