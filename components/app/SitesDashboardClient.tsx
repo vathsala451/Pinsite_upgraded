@@ -215,7 +215,7 @@ export function SitesDashboardClient({
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 py-10 sm:py-12 space-y-8">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div>
           <div className="flex items-center gap-2 mb-2 text-xs font-semibold uppercase tracking-wider">
             <span className="text-primary">Dashboard</span>
@@ -371,10 +371,10 @@ export function SitesDashboardClient({
                 </div>
               </div>
 
-              <div className="flex items-center justify-between md:justify-end gap-2 pt-3 md:pt-0 border-t md:border-t-0 border-border relative">
+              <div className="flex items-center justify-between md:justify-end gap-2 pt-3 md:pt-0 border-t md:border-t-0 border-border relative shrink-0">
                 <Link
                   href={`/editor/${site.id}`}
-                  className="px-3 py-1.5 rounded-lg text-sm font-medium text-primary hover:bg-teal-tint transition-colors inline-flex items-center gap-1.5"
+                  className="px-3 py-1.5 rounded-lg text-sm font-medium text-primary hover:bg-teal-tint transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
                 >
                   <Edit3 className="w-4 h-4" strokeWidth={1.5} />
                   <span>Open editor</span>
