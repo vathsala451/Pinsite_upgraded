@@ -2,7 +2,7 @@
 
 import { MapPin, Phone } from "lucide-react";
 import type { TemplateData } from "../data";
-import { Btn, DirectionsCta, Eyebrow, OpenBadge, PageLink, Photo, Sel, SectionTitle, Wrap, headingStyle, HighlightsHead } from "../ui";
+import { Btn, DirectionsCta, Eyebrow, OpenBadge, PageLink, Photo, Sel, SectionTitle, WhatsAppCta, WhatsAppIcon, Wrap, headingStyle, HighlightsHead } from "../ui";
 import { HomeSections } from "./common";
 
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
@@ -17,12 +17,27 @@ function hero(d: TemplateData) {
           <p className="text-lg opacity-80 max-w-2xl leading-relaxed">{d.config.hero.subheadline}</p>
           <div className="flex flex-wrap gap-3 pt-2">
             <Btn d={d} href={d.primaryCta.href} external={d.primaryCta.external}>{d.primaryCta.label}</Btn>
+            {d.whatsappHref && d.primaryCta.href !== d.whatsappHref && (
+              <WhatsAppCta d={d} />
+            )}
             <DirectionsCta d={d} />
           </div>
         </div>
         <aside className="lg:col-span-4 p-7 space-y-5 text-sm" style={{ backgroundColor: d.accent, color: d.onAccent }}>
           <p className="text-xs uppercase tracking-[0.2em] opacity-75">Contact the office</p>
           {d.telHref && <a href={d.telHref} className="flex gap-3 text-lg font-semibold"><Phone className="w-5 h-5 mt-1 shrink-0" strokeWidth={1.5} />{d.phone}</a>}
+          {d.whatsappHref && (
+            <a
+              href={d.whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Chat on WhatsApp"
+              className="inline-flex items-center gap-2.5 font-semibold underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current rounded"
+            >
+              <WhatsAppIcon className="w-4 h-4 shrink-0" />
+              <span>Chat on WhatsApp</span>
+            </a>
+          )}
           {d.address && <p className="flex gap-3 opacity-95"><MapPin className="w-5 h-5 shrink-0" strokeWidth={1.5} />{d.address}</p>}
           <OpenBadge d={d} className="opacity-90" />
         </aside>

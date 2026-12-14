@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Check, Mail, MessageCircle, Star } from "lucide-react";
+import { Check, Mail, Star } from "lucide-react";
 import type { BuiltinSectionId, CustomSection } from "@/lib/ai/schema";
 import { CustomSectionBlock } from "../../CustomSectionBlock";
 import type { TemplateData } from "../data";
@@ -18,6 +18,8 @@ import {
   ReviewCard,
   Sel,
   SectionTitle,
+  WhatsAppCta,
+  WhatsAppIcon,
   Wrap,
   btnRadius,
   cardRadius,
@@ -201,18 +203,32 @@ export function DefaultContact(d: TemplateData) {
         )}
         <div className="flex flex-wrap justify-center gap-3">
           {d.telHref && (
-            <a href={d.telHref} className="px-6 py-3 text-sm font-semibold" style={{ backgroundColor: d.onAccent, color: d.accent, borderRadius: d.spec.radius === "pill" ? 999 : d.spec.radius === "none" ? 0 : 10 }}>
+            <a href={d.telHref} className="px-6 py-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-current" style={{ backgroundColor: d.onAccent, color: d.accent, borderRadius: d.spec.radius === "pill" ? 999 : d.spec.radius === "none" ? 0 : 10 }}>
               Call {d.phone}
             </a>
           )}
-          <a href={d.directionsUrl} target="_blank" rel="noopener noreferrer" className="px-6 py-3 text-sm font-semibold border" style={{ borderColor: d.onAccent, borderRadius: d.spec.radius === "pill" ? 999 : d.spec.radius === "none" ? 0 : 10 }}>
+          {d.whatsappHref && (
+            <a
+              href={d.whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Chat on WhatsApp"
+              className="px-6 py-3 text-sm font-semibold border inline-flex items-center gap-2 transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-current"
+              style={{ borderColor: d.onAccent, borderRadius: d.spec.radius === "pill" ? 999 : d.spec.radius === "none" ? 0 : 10 }}
+            >
+              <WhatsAppIcon className="w-4 h-4 shrink-0" />
+              <span>WhatsApp</span>
+            </a>
+          )}
+          <a href={d.directionsUrl} target="_blank" rel="noopener noreferrer" className="px-6 py-3 text-sm font-semibold border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-current" style={{ borderColor: d.onAccent, borderRadius: d.spec.radius === "pill" ? 999 : d.spec.radius === "none" ? 0 : 10 }}>
             {d.t("contact", { cta: "Directions" }).cta}
           </a>
         </div>
-        <div className="mt-5 flex flex-wrap justify-center gap-5 text-sm">
-          {d.whatsappHref && <a href={d.whatsappHref} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 underline"><MessageCircle className="w-4 h-4" strokeWidth={1.5} />WhatsApp</a>}
-          {d.emailHref && <a href={d.emailHref} className="inline-flex items-center gap-1.5 underline"><Mail className="w-4 h-4" strokeWidth={1.5} />Email</a>}
-        </div>
+        {d.emailHref && (
+          <div className="mt-5 flex flex-wrap justify-center gap-5 text-sm">
+            <a href={d.emailHref} className="inline-flex items-center gap-1.5 underline"><Mail className="w-4 h-4" strokeWidth={1.5} />Email</a>
+          </div>
+        )}
       </Wrap>
     </Sel>
   );
@@ -253,7 +269,13 @@ export function AltHero(d: TemplateData) {
             {d.heroEyebrow && <Eyebrow d={d}>{d.heroEyebrow}</Eyebrow>}
             <h1 className={`text-5xl sm:text-7xl ${h1}`} style={headingStyle(d)}>{d.config.hero.headline}</h1>
             <p className="text-lg sm:text-xl opacity-90 max-w-xl leading-relaxed">{d.config.hero.subheadline}</p>
-            <div className="flex flex-wrap gap-3 pt-1"><PrimaryCta d={d} /><DirectionsCta d={d} /></div>
+            <div className="flex flex-wrap gap-3 pt-1">
+              <PrimaryCta d={d} />
+              {d.whatsappHref && d.primaryCta.href !== d.whatsappHref && (
+                <WhatsAppCta d={d} onDark={hasImg} />
+              )}
+              <DirectionsCta d={d} />
+            </div>
             <div className="flex flex-wrap items-center gap-4 pt-2"><RatingChip d={d} light={hasImg} /><OpenBadge d={d} className="opacity-90" /></div>
           </div>
         </Wrap>
@@ -269,7 +291,13 @@ export function AltHero(d: TemplateData) {
             {d.heroEyebrow && <Eyebrow d={d}>{d.heroEyebrow}</Eyebrow>}
             <h1 className={`text-5xl sm:text-7xl ${h1}`} style={headingStyle(d)}>{d.config.hero.headline}</h1>
             <p className="text-lg opacity-80 max-w-xl mx-auto leading-relaxed">{d.config.hero.subheadline}</p>
-            <div className="flex flex-wrap justify-center gap-3 pt-1"><PrimaryCta d={d} /><DirectionsCta d={d} /></div>
+            <div className="flex flex-wrap justify-center gap-3 pt-1">
+              <PrimaryCta d={d} />
+              {d.whatsappHref && d.primaryCta.href !== d.whatsappHref && (
+                <WhatsAppCta d={d} />
+              )}
+              <DirectionsCta d={d} />
+            </div>
             <div className="flex flex-wrap justify-center items-center gap-4"><RatingChip d={d} /><OpenBadge d={d} className="opacity-80" /></div>
           </div>
           <Photo d={d} src={d.heroUrl} alt={d.name} className={`mt-12 w-full aspect-[16/8] ${cardRadius[d.spec.radius]}`} />
@@ -288,7 +316,13 @@ export function AltHero(d: TemplateData) {
             {d.heroEyebrow && <Eyebrow d={d}>{d.heroEyebrow}</Eyebrow>}
             <h1 className={`text-4xl sm:text-6xl ${h1}`} style={headingStyle(d)}>{d.config.hero.headline}</h1>
             <p className="text-lg opacity-80 leading-relaxed">{d.config.hero.subheadline}</p>
-            <div className="flex flex-wrap gap-3 pt-1"><PrimaryCta d={d} /><DirectionsCta d={d} /></div>
+            <div className="flex flex-wrap gap-3 pt-1">
+              <PrimaryCta d={d} />
+              {d.whatsappHref && d.primaryCta.href !== d.whatsappHref && (
+                <WhatsAppCta d={d} />
+              )}
+              <DirectionsCta d={d} />
+            </div>
             <div className="flex flex-wrap items-center gap-4"><RatingChip d={d} /><OpenBadge d={d} className="opacity-80" /></div>
           </div>
         </div>

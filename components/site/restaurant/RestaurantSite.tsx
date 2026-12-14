@@ -4,6 +4,7 @@ import * as React from "react";
 import type { SectionId, WebsiteConfig } from "@/lib/ai/schema";
 import type { PlaceDetails } from "@/lib/places/types";
 import { computeOpenNow, groupOpeningHours } from "@/lib/site/hours";
+import { buildWhatsAppUrl, normalizeWhatsAppNumber } from "@/lib/site/whatsapp";
 import { CATEGORY_THEMES, getFontPairClass } from "../themes";
 import {
   RestaurantFooter,
@@ -70,13 +71,18 @@ export function RestaurantSite({
   const telHref = phone ? `tel:${phone.replace(/[^+\d]/g, "")}` : null;
   const directionsUrl = buildDirectionsUrl(place);
   const websiteUri = place.websiteUri;
+  const waCheck = config.ownerInputs?.whatsappNumber?.trim()
+    ? normalizeWhatsAppNumber(config.ownerInputs.whatsappNumber, {
+        storedCountryCode: config.ownerInputs.whatsappCountryCode,
+      })
+    : null;
   const whatsappEnabled = Boolean(
-    config.ownerInputs?.whatsappEnabled && config.ownerInputs?.whatsappNumber
+    config.ownerInputs?.whatsappEnabled && waCheck?.ok
   );
-  const whatsappDigits = (config.ownerInputs?.whatsappNumber || "").replace(
-    /[^\d]/g,
-    ""
-  );
+  const whatsappDigits = waCheck?.ok ? waCheck.digits : "";
+  const whatsappHref = whatsappEnabled
+    ? buildWhatsAppUrl(whatsappDigits, config.ownerInputs?.whatsappMessage)
+    : null;
   const ownerEmail = config.ownerInputs?.email?.trim() || "";
 
   const openNow = computeOpenNow(place.regularOpeningHours);
@@ -141,6 +147,7 @@ export function RestaurantSite({
     directionsUrl,
     whatsappEnabled,
     whatsappDigits,
+    whatsappHref,
     ownerEmail,
     websiteUri,
     openNow,
@@ -211,6 +218,7 @@ export function RestaurantSite({
 
       <RestaurantMobileBottomBar
         telHref={telHref}
+        whatsappHref={whatsappHref}
         directionsUrl={directionsUrl}
         accent={accent}
         accentText={accentText}

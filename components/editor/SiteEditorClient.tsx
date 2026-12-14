@@ -46,6 +46,13 @@ import {
   type SectionId,
   type WebsiteConfig,
 } from "@/lib/ai/schema";
+import {
+  DEFAULT_WHATSAPP_MESSAGE,
+  WHATSAPP_COUNTRY_CODES,
+  inferDefaultCountryCode,
+  normalizeWhatsAppNumber,
+  splitWhatsAppNumber,
+} from "@/lib/site/whatsapp";
 import type { BusinessCategory, PlaceDetails } from "@/lib/places/types";
 
 interface SiteEditorClientProps {
@@ -224,10 +231,131 @@ export function SiteEditorClient({
   }
   const photos = place.photos ?? [];
   const uploadedPhotos = config.ownerInputs?.uploadedPhotos ?? [];
-  const hasPhone = Boolean(
-    place.nationalPhoneNumber || place.internationalPhoneNumber
-  );
+  const businessPhone =
+    place.internationalPhoneNumber || place.nationalPhoneNumber || "";
+  const hasPhone = Boolean(businessPhone);
   const hasWebsite = Boolean(place.websiteUri);
+
+  const defaultCountryCode = React.useMemo(
+    () => inferDefaultCountryCode(place),
+    [place]
+  );
+  const initialWaSplit = React.useMemo(
+    () =>
+      splitWhatsAppNumber(
+        initialConfig.ownerInputs?.whatsappNumber,
+        defaultCountryCode,
+        initialConfig.ownerInputs?.whatsappCountryCode
+      ),
+    [
+      initialConfig.ownerInputs?.whatsappNumber,
+      initialConfig.ownerInputs?.whatsappCountryCode,
+      defaultCountryCode,
+    ]
+  );
+  const [waCountryCode, setWaCountryCode] = React.useState(
+    initialWaSplit.countryCode
+  );
+  const [waLocalInput, setWaLocalInput] = React.useState(
+    initialWaSplit.localNumber
+  );
+  const [waError, setWaError] = React.useState<string | null>(() => {
+    const stored = initialConfig.ownerInputs?.whatsappNumber?.trim();
+    if (!stored) return null;
+    const check = normalizeWhatsAppNumber(stored, {
+      storedCountryCode: initialConfig.ownerInputs?.whatsappCountryCode,
+    });
+    return check.ok
+      ? null
+      : `Saved WhatsApp number is invalid: ${check.error} Update or clear it to display the button.`;
+  });
+  const lastSyncedWaRef = React.useRef<string>(
+    initialConfig.ownerInputs?.whatsappNumber ?? ""
+  );
+
+  React.useEffect(() => {
+    const currentStored = config.ownerInputs?.whatsappNumber ?? "";
+    if (currentStored === lastSyncedWaRef.current) return;
+    lastSyncedWaRef.current = currentStored;
+    const split = splitWhatsAppNumber(
+      currentStored,
+      defaultCountryCode,
+      config.ownerInputs?.whatsappCountryCode
+    );
+    setWaCountryCode(split.countryCode);
+    setWaLocalInput(split.localNumber);
+    if (!currentStored.trim()) {
+      setWaError(null);
+    } else {
+      const check = normalizeWhatsAppNumber(currentStored, {
+        storedCountryCode: config.ownerInputs?.whatsappCountryCode,
+      });
+      setWaError(check.ok ? null : check.error);
+    }
+  }, [
+    config.ownerInputs?.whatsappNumber,
+    config.ownerInputs?.whatsappCountryCode,
+    defaultCountryCode,
+  ]);
+
+  const storedWaValid = React.useMemo(() => {
+    const raw = config.ownerInputs?.whatsappNumber?.trim();
+    if (!raw) return false;
+    return normalizeWhatsAppNumber(raw, {
+      storedCountryCode: config.ownerInputs?.whatsappCountryCode,
+    }).ok;
+  }, [
+    config.ownerInputs?.whatsappNumber,
+    config.ownerInputs?.whatsappCountryCode,
+  ]);
+
+  function handleWhatsAppChange(nextCc: string, nextLocal: string) {
+    setWaCountryCode(nextCc);
+    setWaLocalInput(nextLocal);
+    const trimmed = nextLocal.trim();
+    if (!trimmed) {
+      setWaError(null);
+      lastSyncedWaRef.current = "";
+      updateConfig((prev) => ({
+        ...prev,
+        ownerInputs: {
+          ...prev.ownerInputs,
+          whatsappCountryCode: nextCc,
+          whatsappNumber: "",
+        },
+      }));
+      return;
+    }
+
+    const res = normalizeWhatsAppNumber(trimmed, {
+      defaultCountryCode: nextCc,
+    });
+    if (!res.ok) {
+      setWaError(res.error);
+      return;
+    }
+
+    setWaError(null);
+    const detected = trimmed.startsWith("+")
+      ? splitWhatsAppNumber(`+${res.digits}`, nextCc).countryCode
+      : nextCc;
+    setWaCountryCode(detected);
+    lastSyncedWaRef.current = res.digits;
+    updateConfig((prev) => ({
+      ...prev,
+      ownerInputs: {
+        ...prev.ownerInputs,
+        whatsappCountryCode: detected,
+        whatsappNumber: res.digits,
+      },
+    }));
+  }
+
+  function handleUseBusinessPhone() {
+    if (!businessPhone) return;
+    const split = splitWhatsAppNumber(businessPhone, defaultCountryCode);
+    handleWhatsAppChange(split.countryCode, split.localNumber);
+  }
 
   // Debounced autosave
   const isFirstRender = React.useRef(true);
@@ -1173,7 +1301,7 @@ export function SiteEditorClient({
               {hasPhone && <option value="call">Call phone number</option>}
               <option value="directions">Open Google Maps directions</option>
               {hasWebsite && <option value="link">Open business website</option>}
-              {config.ownerInputs?.whatsappEnabled && (
+              {config.ownerInputs?.whatsappEnabled && storedWaValid && (
                 <option value="whatsapp">WhatsApp enquiry</option>
               )}
             </select>
@@ -1595,37 +1723,138 @@ export function SiteEditorClient({
 
       {selectedSection === "contact" && (
         <div className="space-y-4">
-          <label className="flex items-center gap-2.5 text-sm font-medium text-text-primary cursor-pointer">
-            <input
-              type="checkbox"
-              checked={Boolean(config.ownerInputs?.whatsappEnabled)}
-              onChange={(e) =>
-                updateConfig((prev) => ({
-                  ...prev,
-                  ownerInputs: {
-                    ...prev.ownerInputs,
-                    whatsappEnabled: e.target.checked,
-                  },
-                }))
-              }
-              className="rounded border-border text-primary focus:ring-primary"
-            />
-            <span>Enable WhatsApp enquiry button</span>
-          </label>
-          <Input
-            label="WhatsApp Number (with country code)"
-            placeholder="+91 98765 43210"
-            value={config.ownerInputs?.whatsappNumber ?? ""}
-            onChange={(e) =>
-              updateConfig((prev) => ({
-                ...prev,
-                ownerInputs: {
-                  ...prev.ownerInputs,
-                  whatsappNumber: e.target.value,
-                },
-              }))
-            }
-          />
+          <div className="rounded-[10px] border border-border bg-surface-subtle/40 p-3.5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold text-text-primary">
+                WhatsApp
+              </span>
+              <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-surface-subtle text-text-secondary border border-border">
+                Optional
+              </span>
+            </div>
+
+            <label className="flex items-center gap-2.5 text-sm font-medium text-text-primary cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(config.ownerInputs?.whatsappEnabled)}
+                onChange={(e) =>
+                  updateConfig((prev) => ({
+                    ...prev,
+                    ownerInputs: {
+                      ...prev.ownerInputs,
+                      whatsappEnabled: e.target.checked,
+                    },
+                  }))
+                }
+                className="rounded border-border text-primary focus:ring-primary"
+              />
+              <span>Show WhatsApp button</span>
+            </label>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="whatsapp-number-input"
+                  className="block text-sm font-medium text-text-primary"
+                >
+                  WhatsApp number
+                </label>
+                {hasPhone && (
+                  <button
+                    type="button"
+                    onClick={handleUseBusinessPhone}
+                    className="text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+                  >
+                    Use my business phone
+                  </button>
+                )}
+              </div>
+
+              <div className="flex gap-2">
+                <select
+                  aria-label="WhatsApp country code"
+                  value={waCountryCode}
+                  onChange={(e) =>
+                    handleWhatsAppChange(e.target.value, waLocalInput)
+                  }
+                  className="w-[92px] shrink-0 px-2 py-2.5 bg-surface border border-border rounded-[10px] text-xs font-medium text-text-primary focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                >
+                  {WHATSAPP_COUNTRY_CODES.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  id="whatsapp-number-input"
+                  type="tel"
+                  inputMode="tel"
+                  placeholder="98765 43210"
+                  value={waLocalInput}
+                  onChange={(e) =>
+                    handleWhatsAppChange(waCountryCode, e.target.value)
+                  }
+                  aria-invalid={Boolean(waError)}
+                  aria-describedby={waError ? "whatsapp-number-error" : "whatsapp-number-help"}
+                  className={`flex-1 min-w-0 px-3 py-2.5 bg-surface border rounded-[10px] text-sm text-text-primary placeholder:text-text-secondary/60 focus:outline-none focus:ring-2 ${
+                    waError
+                      ? "border-error focus:ring-error/20 focus:border-error"
+                      : "border-border focus:ring-primary/20 focus:border-primary"
+                  }`}
+                />
+              </div>
+
+              {waError ? (
+                <p
+                  id="whatsapp-number-error"
+                  role="alert"
+                  className="text-xs text-error font-medium leading-relaxed"
+                >
+                  {waError}
+                </p>
+              ) : (
+                <p
+                  id="whatsapp-number-help"
+                  className="text-xs text-text-secondary leading-relaxed"
+                >
+                  {config.ownerInputs?.whatsappEnabled && !storedWaValid
+                    ? "Enter a valid number with country code to show the WhatsApp button."
+                    : storedWaValid
+                      ? `Stored link format: +${config.ownerInputs?.whatsappNumber}`
+                      : "Enter a local number with the country code selected, or type +country code."}
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="whatsapp-message-input"
+                className="block text-sm font-medium text-text-primary"
+              >
+                Pre-filled message
+              </label>
+              <textarea
+                id="whatsapp-message-input"
+                rows={2}
+                maxLength={500}
+                placeholder={DEFAULT_WHATSAPP_MESSAGE}
+                value={
+                  config.ownerInputs?.whatsappMessage ?? DEFAULT_WHATSAPP_MESSAGE
+                }
+                onChange={(e) =>
+                  updateConfig((prev) => ({
+                    ...prev,
+                    ownerInputs: {
+                      ...prev.ownerInputs,
+                      whatsappMessage: e.target.value,
+                    },
+                  }))
+                }
+                className="w-full px-3 py-2 bg-surface border border-border rounded-[10px] text-sm text-text-primary placeholder:text-text-secondary/60 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-y"
+              />
+            </div>
+          </div>
+
           <Input
             label="Public Email (optional)"
             placeholder="hello@business.com"

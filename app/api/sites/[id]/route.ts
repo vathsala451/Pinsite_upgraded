@@ -67,7 +67,11 @@ export async function PATCH(
     const parsed = WebsiteConfigSchema.safeParse(body.config);
     if (!parsed.success) {
       return NextResponse.json(
-        { ok: false, error: parsed.error.message },
+        {
+          ok: false,
+          error:
+            parsed.error.issues[0]?.message || "Invalid website configuration.",
+        },
         { status: 400 }
       );
     }

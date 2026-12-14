@@ -1,6 +1,7 @@
 "use client";
 
 import { copyText } from "@/lib/site/copy";
+import { buildWhatsAppUrl, normalizeWhatsAppNumber } from "@/lib/site/whatsapp";
 import * as React from "react";
 import Link from "next/link";
 import {
@@ -132,10 +133,18 @@ export function CategoryMultiPageSite({
   const telHref = phone ? `tel:${phone.replace(/[^+\d]/g, "")}` : null;
   const directionsUrl = buildDirectionsUrl(place);
   const websiteUri = place.websiteUri;
+  const waCheck = config.ownerInputs?.whatsappNumber?.trim()
+    ? normalizeWhatsAppNumber(config.ownerInputs.whatsappNumber, {
+        storedCountryCode: config.ownerInputs.whatsappCountryCode,
+      })
+    : null;
   const whatsappEnabled = Boolean(
-    config.ownerInputs?.whatsappEnabled && config.ownerInputs?.whatsappNumber
+    config.ownerInputs?.whatsappEnabled && waCheck?.ok
   );
-  const whatsappDigits = (config.ownerInputs?.whatsappNumber || "").replace(/[^\d]/g, "");
+  const whatsappDigits = waCheck?.ok ? waCheck.digits : "";
+  const whatsappHref = whatsappEnabled
+    ? buildWhatsAppUrl(whatsappDigits, config.ownerInputs?.whatsappMessage)
+    : null;
   const ownerEmail = config.ownerInputs?.email?.trim() || "";
 
   const openNow = computeOpenNow(place.regularOpeningHours);
@@ -209,8 +218,8 @@ export function CategoryMultiPageSite({
   function ctaHref(action: WebsiteConfig["hero"]["primaryCta"]["action"]): string {
     if (action === "call" && telHref) return telHref;
     if (action === "link" && websiteUri) return websiteUri;
-    if (action === "whatsapp" && whatsappEnabled && whatsappDigits) {
-      return `https://wa.me/${whatsappDigits}`;
+    if (action === "whatsapp" && whatsappHref) {
+      return whatsappHref;
     }
     return directionsUrl;
   }
@@ -1483,13 +1492,14 @@ export function CategoryMultiPageSite({
                   <p className="text-sm font-medium" style={{ color: accent }}>{phone}</p>
                 </a>
               )}
-              {whatsappEnabled && whatsappDigits && (
+              {whatsappHref && (
                 <a
-                  href={`https://wa.me/${whatsappDigits}`}
+                  href={whatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
+                  aria-label="Chat on WhatsApp"
                   onClick={(e) => e.stopPropagation()}
-                  className="p-6 rounded-xl border space-y-2 hover:opacity-90"
+                  className="p-6 rounded-xl border space-y-2 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current"
                   style={{ backgroundColor: surface, borderColor: border }}
                 >
                   <MessageCircle className="w-5 h-5" style={{ color: accent }} strokeWidth={1.5} />
@@ -1598,7 +1608,7 @@ export function CategoryMultiPageSite({
         className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t px-4 py-3"
         style={{ backgroundColor: headerBg, borderColor: headerBorder }}
       >
-        <div className={`grid gap-3 ${telHref ? "grid-cols-2" : "grid-cols-1"}`}>
+        <div className={`grid gap-3 ${telHref && whatsappHref ? "grid-cols-3" : telHref || whatsappHref ? "grid-cols-2" : "grid-cols-1"}`}>
           {telHref && (
             <a
               href={telHref}
@@ -1607,6 +1617,19 @@ export function CategoryMultiPageSite({
             >
               <Phone className="w-4 h-4" strokeWidth={1.5} />
               <span>Call</span>
+            </a>
+          )}
+          {whatsappHref && (
+            <a
+              href={whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Chat on WhatsApp"
+              className="py-2.5 px-3 rounded-lg text-sm font-semibold border inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current"
+              style={{ borderColor: headerBorder, backgroundColor: surface, color: textPrimary }}
+            >
+              <MessageCircle className="w-4 h-4" strokeWidth={1.5} />
+              <span>WhatsApp</span>
             </a>
           )}
           <a

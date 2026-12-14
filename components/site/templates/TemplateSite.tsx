@@ -8,7 +8,7 @@ import type { RestaurantPage } from "../restaurant/types";
 import { buildTemplateData, type TemplateData } from "./data";
 import { TemplateSubPage } from "./SubPages";
 import { HOMES } from "./homes";
-import { PageLink, btnRadius, headingStyle, pageLabel } from "./ui";
+import { PageLink, WhatsAppIcon, btnRadius, headingStyle, pageLabel } from "./ui";
 import { HoursList } from "./ui";
 
 export interface TemplateSiteProps {
@@ -64,7 +64,7 @@ function Header({ d, active }: { d: TemplateData; active: RestaurantPage }) {
   const cta = d.telHref ? (
     <a
       href={d.telHref}
-      className={`hidden sm:inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold ${btnRadius[d.spec.radius]}`}
+      className={`hidden sm:inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold whitespace-nowrap shrink-0 ${btnRadius[d.spec.radius]}`}
       style={{ backgroundColor: d.accent, color: d.onAccent }}
     >
       <Phone className="w-4 h-4" strokeWidth={1.5} />
@@ -82,6 +82,19 @@ function Header({ d, active }: { d: TemplateData; active: RestaurantPage }) {
       Directions
     </a>
   );
+  const waHeaderBtn = d.whatsappHref ? (
+    <a
+      href={d.whatsappHref}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Chat on WhatsApp"
+      className={`hidden lg:inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold border whitespace-nowrap shrink-0 transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-current ${btnRadius[d.spec.radius]}`}
+      style={{ borderColor: p.border, color: p.text }}
+    >
+      <WhatsAppIcon className="w-4 h-4 shrink-0" />
+      <span>WhatsApp</span>
+    </a>
+  ) : null;
   const burger = (
     <button
       type="button"
@@ -116,6 +129,7 @@ function Header({ d, active }: { d: TemplateData; active: RestaurantPage }) {
           {brand}
           {nav}
           <div className="flex items-center gap-2">
+            {variant === "bar" && waHeaderBtn}
             {variant === "bar" && cta}
             {burger}
           </div>
@@ -128,6 +142,20 @@ function Header({ d, active }: { d: TemplateData; active: RestaurantPage }) {
               {pageLabel(d, page)}
             </PageLink>
           ))}
+          {d.whatsappHref && (
+            <a
+              href={d.whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Chat on WhatsApp"
+              onClick={() => setOpen(false)}
+              className="py-2.5 text-base font-medium inline-flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current"
+              style={{ color: d.accent }}
+            >
+              <WhatsAppIcon className="w-4 h-4 shrink-0" />
+              <span>WhatsApp</span>
+            </a>
+          )}
         </div>
       )}
     </header>
@@ -167,26 +195,49 @@ function Footer({ d }: { d: TemplateData }) {
 }
 
 function MobileBar({ d }: { d: TemplateData }) {
+  const cols =
+    d.telHref && d.whatsappHref
+      ? "grid-cols-3"
+      : "grid-cols-2";
+  const gapClass = d.whatsappHref ? "gap-1.5" : "gap-2";
   return (
     <div
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 grid grid-cols-2 border-t"
+      className={`md:hidden fixed bottom-0 inset-x-0 z-40 grid ${cols} border-t`}
       style={{ backgroundColor: d.spec.palette.surface, borderColor: d.spec.palette.border }}
     >
       {d.telHref ? (
-        <a href={d.telHref} className="py-3.5 text-sm font-semibold text-center flex items-center justify-center gap-2" style={{ backgroundColor: d.accent, color: d.onAccent }}>
-          <Phone className="w-4 h-4" strokeWidth={1.5} /> Call
+        <a
+          href={d.telHref}
+          className={`py-3.5 text-sm font-semibold text-center flex items-center justify-center ${gapClass} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-current`}
+          style={{ backgroundColor: d.accent, color: d.onAccent }}
+        >
+          <Phone className="w-4 h-4 shrink-0" strokeWidth={1.5} /> Call
         </a>
-      ) : (
+      ) : !d.whatsappHref ? (
         <span />
+      ) : null}
+      {d.whatsappHref && (
+        <a
+          href={d.whatsappHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Chat on WhatsApp"
+          className="py-3.5 text-sm font-semibold text-center flex items-center justify-center gap-1.5 border-r focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-current"
+          style={{ color: d.spec.palette.text, borderColor: d.spec.palette.border }}
+        >
+          <WhatsAppIcon className="w-4 h-4 shrink-0" /> WhatsApp
+        </a>
       )}
       <a
         href={d.directionsUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className={`py-3.5 text-sm font-semibold text-center flex items-center justify-center gap-2 ${d.telHref ? "" : "col-span-2"}`}
+        className={`py-3.5 text-sm font-semibold text-center flex items-center justify-center ${gapClass} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-current ${
+          d.telHref || d.whatsappHref ? "" : "col-span-2"
+        }`}
         style={{ color: d.spec.palette.text }}
       >
-        <Navigation className="w-4 h-4" strokeWidth={1.5} /> Directions
+        <Navigation className="w-4 h-4 shrink-0" strokeWidth={1.5} /> Directions
       </a>
     </div>
   );

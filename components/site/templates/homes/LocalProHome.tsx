@@ -2,7 +2,7 @@
 
 import { Check } from "lucide-react";
 import type { TemplateData } from "../data";
-import { DirectionsCta, OpenBadge, PageLink, Photo, PrimaryCta, RatingLine, Sel, SectionTitle, Wrap, headingStyle } from "../ui";
+import { DirectionsCta, OpenBadge, PageLink, Photo, PrimaryCta, RatingLine, Sel, SectionTitle, WhatsAppCta, Wrap, headingStyle } from "../ui";
 import { HomeSections, surfaceCard } from "./common";
 
 function hero(d: TemplateData) {
@@ -18,6 +18,9 @@ function hero(d: TemplateData) {
             <p className="text-lg opacity-90 leading-relaxed">{d.config.hero.subheadline}</p>
             <div className="flex flex-wrap gap-3 pt-1">
               <PrimaryCta d={d} />
+              {d.whatsappHref && d.primaryCta.href !== d.whatsappHref && (
+                <WhatsAppCta d={d} onDark />
+              )}
               <DirectionsCta d={d} onDark />
             </div>
           </div>

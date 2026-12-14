@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Menu, Navigation, Phone, Utensils, X } from "lucide-react";
+import { Menu, MessageCircle, Navigation, Phone, Utensils, X } from "lucide-react";
 import type { GroupedHoursRow } from "@/lib/site/hours";
 import {
   buildPageHref,
@@ -237,6 +237,7 @@ export function RestaurantHeader({
 
 interface RestaurantMobileBottomBarProps {
   telHref: string | null;
+  whatsappHref?: string | null;
   directionsUrl: string;
   accent: string;
   accentText: string;
@@ -244,10 +245,17 @@ interface RestaurantMobileBottomBarProps {
 
 export function RestaurantMobileBottomBar({
   telHref,
+  whatsappHref,
   directionsUrl,
   accent,
   accentText,
 }: RestaurantMobileBottomBarProps) {
+  const cols =
+    telHref && whatsappHref
+      ? "grid-cols-3"
+      : telHref || whatsappHref
+        ? "grid-cols-2"
+        : "grid-cols-1";
   return (
     <div
       className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t px-4 py-3"
@@ -256,25 +264,37 @@ export function RestaurantMobileBottomBar({
         borderColor: "rgba(255,255,255,0.1)",
       }}
     >
-      <div className={`grid gap-3 ${telHref ? "grid-cols-2" : "grid-cols-1"}`}>
+      <div className={`grid gap-2.5 ${cols}`}>
         {telHref && (
           <a
             href={telHref}
-            className="py-2.5 px-3 rounded-lg text-sm font-semibold inline-flex items-center justify-center gap-2"
+            className="py-2.5 px-3 rounded-lg text-sm font-semibold inline-flex items-center justify-center gap-1.5"
             style={{ backgroundColor: "#F8F1E7", color: "#1E1410" }}
           >
-            <Phone className="w-4 h-4" strokeWidth={1.5} />
+            <Phone className="w-4 h-4 shrink-0" strokeWidth={1.5} />
             <span>Call Us</span>
+          </a>
+        )}
+        {whatsappHref && (
+          <a
+            href={whatsappHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Chat on WhatsApp"
+            className="py-2.5 px-3 rounded-lg text-sm font-semibold border border-white/20 text-white inline-flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          >
+            <MessageCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+            <span>WhatsApp</span>
           </a>
         )}
         <a
           href={directionsUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="py-2.5 px-3 rounded-lg text-sm font-semibold inline-flex items-center justify-center gap-2"
+          className="py-2.5 px-3 rounded-lg text-sm font-semibold inline-flex items-center justify-center gap-1.5"
           style={{ backgroundColor: accent, color: accentText }}
         >
-          <Navigation className="w-4 h-4" strokeWidth={1.5} />
+          <Navigation className="w-4 h-4 shrink-0" strokeWidth={1.5} />
           <span>Directions</span>
         </a>
       </div>

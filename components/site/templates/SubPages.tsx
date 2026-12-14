@@ -2,7 +2,7 @@
 "use client";
 
 import * as React from "react";
-import { ChevronLeft, ChevronRight, Mail, MapPin, MessageCircle, Phone, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Mail, MapPin, Phone, X } from "lucide-react";
 import type { RestaurantPage } from "../restaurant/types";
 import type { SectionId } from "@/lib/ai/schema";
 import type { TemplateData } from "./data";
@@ -17,6 +17,8 @@ import {
   RatingLine,
   ReviewCard,
   Sel,
+  WhatsAppCta,
+  WhatsAppIcon,
   Wrap,
   cardRadius,
   headingStyle,
@@ -60,7 +62,10 @@ function Offerings({ d }: { d: TemplateData }) {
                   <div>
                     <h2 className={`text-3xl mb-3 ${d.spec.headingClass}`} style={headingStyle(d)}>{s.name}</h2>
                     {s.description && <p className="opacity-80 leading-relaxed mb-5">{s.description}</p>}
-                    {d.telHref && <Btn d={d} href={d.telHref} variant="outline">{o.action}</Btn>}
+                    <div className="flex flex-wrap gap-3">
+                      {d.telHref && <Btn d={d} href={d.telHref} variant="outline">{o.action}</Btn>}
+                      <WhatsAppCta d={d} />
+                    </div>
                   </div>
                 </article>
               ))}
@@ -80,6 +85,7 @@ function Offerings({ d }: { d: TemplateData }) {
           )}
           <div className="mt-12 flex flex-wrap gap-3">
             <PrimaryCta d={d} />
+            {d.whatsappHref && d.primaryCta.href !== d.whatsappHref && <WhatsAppCta d={d} />}
             <DirectionsCta d={d} />
           </div>
         </Wrap>
@@ -213,10 +219,22 @@ function ContactPage({ d }: { d: TemplateData }) {
               <p className="flex gap-3"><Mail className="w-5 h-5 shrink-0 mt-0.5" strokeWidth={1.5} style={{ color: d.accent }} /><a href={d.emailHref} className="hover:underline">{d.emailHref.replace("mailto:", "")}</a></p>
             )}
             {d.whatsappHref && (
-              <p className="flex gap-3"><MessageCircle className="w-5 h-5 shrink-0 mt-0.5" strokeWidth={1.5} style={{ color: d.accent }} /><a href={d.whatsappHref} target="_blank" rel="noopener noreferrer" className="hover:underline">Message on WhatsApp</a></p>
+              <p className="flex gap-3">
+                <WhatsAppIcon className="w-5 h-5 shrink-0 mt-0.5" />
+                <a
+                  href={d.whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Chat on WhatsApp"
+                  className="hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current rounded"
+                >
+                  Chat on WhatsApp
+                </a>
+              </p>
             )}
             <div className="flex flex-wrap gap-3">
               <PrimaryCta d={d} />
+              {d.whatsappHref && d.primaryCta.href !== d.whatsappHref && <WhatsAppCta d={d} />}
               <DirectionsCta d={d} />
             </div>
             <div>

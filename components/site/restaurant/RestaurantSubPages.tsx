@@ -39,6 +39,7 @@ interface CommonSubPageProps {
   directionsUrl: string;
   whatsappEnabled: boolean;
   whatsappDigits: string;
+  whatsappHref?: string | null;
   ownerEmail: string;
   websiteUri?: string;
   groupedHours: GroupedHoursRow[];
@@ -815,6 +816,7 @@ export function RestaurantContactPage({
   directionsUrl,
   whatsappEnabled,
   whatsappDigits,
+  whatsappHref,
   ownerEmail,
   groupedHours,
   accent,
@@ -844,14 +846,14 @@ export function RestaurantContactPage({
     });
   }
 
-  if (whatsappEnabled && whatsappDigits) {
+  if (whatsappEnabled && (whatsappHref || whatsappDigits)) {
     contactCards.push({
       key: "whatsapp",
       icon: <MessageCircle className="w-5 h-5" strokeWidth={1.5} />,
       title: "WhatsApp",
       detail: "Message our team directly on WhatsApp.",
       actionLabel: "Start Chat",
-      actionHref: `https://wa.me/${whatsappDigits}`,
+      actionHref: whatsappHref || `https://wa.me/${whatsappDigits}`,
       external: true,
     });
   } else if (ownerEmail) {

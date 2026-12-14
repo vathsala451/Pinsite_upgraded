@@ -1,6 +1,7 @@
 import type { SectionId, WebsiteConfig } from "@/lib/ai/schema";
 import { resolveSpec, type TemplateSpec } from "@/lib/templates/registry";
 import { resolveCopy, type CopyDefaults } from "@/lib/site/copy";
+import { buildWhatsAppUrl, normalizeWhatsAppNumber } from "@/lib/site/whatsapp";
 import type { PlaceDetails } from "@/lib/places/types";
 import {
   computeOpenNow,
@@ -92,9 +93,15 @@ export function buildTemplateData(input: BuildTemplateDataInput): TemplateData {
   const telHref = phone ? `tel:${phone.replace(/[^+\d]/g, "")}` : null;
   const directionsUrl = buildDirectionsUrl(place);
   const owner = config.ownerInputs;
-  const waDigits = (owner?.whatsappNumber || "").replace(/[^\d]/g, "");
+  const waCheck = owner?.whatsappNumber?.trim()
+    ? normalizeWhatsAppNumber(owner.whatsappNumber, {
+        storedCountryCode: owner.whatsappCountryCode,
+      })
+    : null;
   const whatsappHref =
-    owner?.whatsappEnabled && waDigits ? `https://wa.me/${waDigits}` : null;
+    owner?.whatsappEnabled && waCheck?.ok
+      ? buildWhatsAppUrl(waCheck.digits, owner.whatsappMessage)
+      : null;
   const email = owner?.email?.trim();
   const emailHref = email ? `mailto:${email}` : null;
 

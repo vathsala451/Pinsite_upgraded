@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { BusinessCategory, PlaceDetails } from "../places/types.ts";
+import { normalizeWhatsAppNumber } from "../site/whatsapp.ts";
 import { TEMPLATE_IDS } from "../templates/ids.ts";
 
 export const BusinessCategorySchema = z.enum([
@@ -174,7 +175,12 @@ export const WebsiteConfigSchema = z.object({
   ownerInputs: z
     .object({
       whatsappEnabled: z.boolean().optional(),
+      whatsappCountryCode: z
+        .string()
+        .regex(/^\d{1,4}$/)
+        .optional(),
       whatsappNumber: z.string().max(40).optional(),
+      whatsappMessage: z.string().max(500).optional(),
       email: z.string().max(120).optional(),
       notes: z.record(z.string(), z.string()).optional(),
       policies: z.array(OwnerPolicyItemSchema).optional(),
@@ -185,6 +191,20 @@ export const WebsiteConfigSchema = z.object({
       aboutPhotoRemoved: z.boolean().optional(),
     })
     .optional(),
+}).superRefine((val, ctx) => {
+  const rawNumber = val.ownerInputs?.whatsappNumber?.trim();
+  if (rawNumber) {
+    const check = normalizeWhatsAppNumber(rawNumber, {
+      storedCountryCode: val.ownerInputs?.whatsappCountryCode,
+    });
+    if (!check.ok) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["ownerInputs", "whatsappNumber"],
+        message: check.error,
+      });
+    }
+  }
 });
 
 export type WebsiteConfig = z.infer<typeof WebsiteConfigSchema>;
@@ -356,6 +376,16 @@ export function sanitizeWebsiteConfig(
     }
   }
 
+  const rawWa = config.ownerInputs?.whatsappNumber?.trim();
+  const waCheck = rawWa
+    ? normalizeWhatsAppNumber(rawWa, {
+        storedCountryCode: config.ownerInputs?.whatsappCountryCode,
+      })
+    : null;
+  const hasValidWhatsApp = Boolean(
+    config.ownerInputs?.whatsappEnabled && waCheck?.ok
+  );
+
   // Validate primary CTA action against real place data
   let action = config.hero.primaryCta.action;
   let label = config.hero.primaryCta.label;
@@ -365,7 +395,7 @@ export function sanitizeWebsiteConfig(
   } else if (action === "link" && !hasWebsite) {
     action = hasPhone ? "call" : "directions";
     label = hasPhone ? "Call now" : "Get directions";
-  } else if (action === "whatsapp" && !config.ownerInputs?.whatsappEnabled) {
+  } else if (action === "whatsapp" && !hasValidWhatsApp) {
     action = hasPhone ? "call" : "directions";
     label = hasPhone ? "Call now" : "Get directions";
   }
@@ -411,6 +441,16 @@ export function sanitizeWebsiteConfig(
 
   const category = categoryOverride ?? config.category;
 
+  const nextOwnerInputs = config.ownerInputs
+    ? {
+        ...config.ownerInputs,
+        ...(waCheck?.ok ? { whatsappNumber: waCheck.digits } : {}),
+        ...(config.ownerInputs.whatsappMessage !== undefined
+          ? { whatsappMessage: config.ownerInputs.whatsappMessage.trim() }
+          : {}),
+      }
+    : undefined;
+
   return {
     ...config,
     category,
@@ -424,6 +464,7 @@ export function sanitizeWebsiteConfig(
     reviews,
     sectionsOrder,
     hiddenSections,
+    ...(nextOwnerInputs ? { ownerInputs: nextOwnerInputs } : {}),
     ...(customSections.length > 0 ? { customSections } : { customSections: undefined }),
   };
 }

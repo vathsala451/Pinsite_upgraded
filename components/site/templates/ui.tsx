@@ -90,6 +90,24 @@ export function Eyebrow({
   );
 }
 
+export function WhatsAppIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.6-5.2A8.5 8.5 0 1 1 21 11.5Z" />
+      <path d="M9.5 8.8c.2-.4.4-.4.7-.4h.5c.2 0 .4.1.5.4l.7 1.6c.1.2.1.5-.1.7l-.5.6c.6 1.1 1.5 2 2.6 2.6l.6-.5c.2-.2.5-.2.7-.1l1.6.7c.3.1.4.3.4.5v.5c0 .3 0 .5-.4.7-.5.3-1.4.5-2.5.1-1.5-.5-3.2-1.7-4.5-3-1.3-1.3-2.5-3-3-4.5-.4-1.1-.2-2 .1-2.5Z" />
+    </svg>
+  );
+}
+
 export function Btn({
   d,
   href,
@@ -98,6 +116,7 @@ export function Btn({
   children,
   className = "",
   onDark,
+  ariaLabel,
 }: {
   d: TemplateData;
   href: string;
@@ -106,9 +125,10 @@ export function Btn({
   children: React.ReactNode;
   className?: string;
   onDark?: boolean;
+  ariaLabel?: string;
 }) {
   const r = btnRadius[d.spec.radius];
-  const base = `inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold transition-opacity hover:opacity-90 ${r} ${className}`;
+  const base = `inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-current ${r} ${className}`;
   const style: React.CSSProperties =
     variant === "solid"
       ? { backgroundColor: d.accent, color: d.onAccent, border: `1px solid ${d.accent}` }
@@ -120,7 +140,7 @@ export function Btn({
         : { color: onDark ? "#fff" : d.spec.palette.text };
   const ext = external ? { target: "_blank", rel: "noopener noreferrer" } : {};
   return (
-    <a href={href} className={base} style={style} {...ext}>
+    <a href={href} aria-label={ariaLabel} className={base} style={style} {...ext}>
       {children}
     </a>
   );
@@ -136,12 +156,50 @@ export function PrimaryCta({
   onDark?: boolean;
 }) {
   void onDark;
+  const isWa = Boolean(d.whatsappHref && d.primaryCta.href === d.whatsappHref);
   return (
-    <Btn d={d} href={d.primaryCta.href} external={d.primaryCta.external} className={className}>
+    <Btn
+      d={d}
+      href={d.primaryCta.href}
+      external={d.primaryCta.external}
+      ariaLabel={isWa ? "Chat on WhatsApp" : undefined}
+      className={className}
+    >
       {d.primaryCta.href.startsWith("tel:") && (
         <Phone className="w-4 h-4" strokeWidth={1.5} />
       )}
+      {isWa && <WhatsAppIcon className="w-4 h-4" />}
       {d.primaryCta.label}
+    </Btn>
+  );
+}
+
+export function WhatsAppCta({
+  d,
+  className = "",
+  onDark,
+  label = "WhatsApp",
+  variant = "outline",
+}: {
+  d: TemplateData;
+  className?: string;
+  onDark?: boolean;
+  label?: string;
+  variant?: "solid" | "outline" | "ghost";
+}) {
+  if (!d.whatsappHref) return null;
+  return (
+    <Btn
+      d={d}
+      href={d.whatsappHref}
+      external
+      variant={variant}
+      onDark={onDark}
+      ariaLabel="Chat on WhatsApp"
+      className={className}
+    >
+      <WhatsAppIcon className="w-4 h-4 shrink-0" />
+      <span>{label}</span>
     </Btn>
   );
 }
