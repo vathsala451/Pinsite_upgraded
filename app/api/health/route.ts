@@ -15,6 +15,7 @@ export async function GET() {
     integrations: {
       googlePlaces: status.googlePlacesConfigured,
       googleMapsEmbed: status.googleMapsEmbedConfigured,
+      enquiryEmail: status.enquiryEmailReady,
       openAi: status.openAiConfigured,
       gemini: status.geminiConfigured,
       aiReady: status.aiProvider !== "none",

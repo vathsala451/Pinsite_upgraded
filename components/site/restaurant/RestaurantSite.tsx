@@ -31,6 +31,7 @@ import {
 export interface RestaurantSiteProps {
   place: PlaceDetails;
   config: WebsiteConfig;
+  siteSlug?: string;
   activePage?: RestaurantPage;
   basePath?: string;
   previewQuery?: boolean;
@@ -43,6 +44,7 @@ export interface RestaurantSiteProps {
 export function RestaurantSite({
   place,
   config,
+  siteSlug,
   activePage = "home",
   basePath,
   previewQuery,
@@ -140,6 +142,7 @@ export function RestaurantSite({
   const sharedProps = {
     place,
     config,
+    siteSlug,
     businessName,
     address,
     phone,

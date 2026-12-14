@@ -3,10 +3,16 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LayoutGrid, LogOut, UserCog } from "lucide-react";
+import { Inbox, LayoutGrid, LogOut, UserCog } from "lucide-react";
 import type { SessionUser } from "@/lib/auth/session";
 
-export function UserMenu({ user }: { user: Pick<SessionUser, "name" | "email" | "picture"> }) {
+export function UserMenu({
+  user,
+  unreadEnquiriesCount = 0,
+}: {
+  user: Pick<SessionUser, "name" | "email" | "picture">;
+  unreadEnquiriesCount?: number;
+}) {
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
@@ -54,6 +60,17 @@ export function UserMenu({ user }: { user: Pick<SessionUser, "name" | "email" | 
           <Link href="/sites" onClick={() => setOpen(false)} className="flex items-center gap-2.5 px-3 py-2 rounded-[10px] text-sm text-text-primary hover:bg-surface-subtle">
             <LayoutGrid className="w-4 h-4 text-text-secondary" strokeWidth={1.5} />
             My websites
+          </Link>
+          <Link href="/enquiries" onClick={() => setOpen(false)} className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-[10px] text-sm text-text-primary hover:bg-surface-subtle">
+            <span className="flex items-center gap-2.5">
+              <Inbox className="w-4 h-4 text-text-secondary" strokeWidth={1.5} />
+              Enquiries
+            </span>
+            {unreadEnquiriesCount > 0 && (
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-teal-tint text-primary-on-tint">
+                {unreadEnquiriesCount}
+              </span>
+            )}
           </Link>
           <Link href="/settings" onClick={() => setOpen(false)} className="flex items-center gap-2.5 px-3 py-2 rounded-[10px] text-sm text-text-primary hover:bg-surface-subtle">
             <UserCog className="w-4 h-4 text-text-secondary" strokeWidth={1.5} />

@@ -5,6 +5,7 @@ import * as React from "react";
 import { ChevronLeft, ChevronRight, Mail, MapPin, Phone, X } from "lucide-react";
 import type { RestaurantPage } from "../restaurant/types";
 import type { SectionId } from "@/lib/ai/schema";
+import { EnquiryForm } from "../EnquiryForm";
 import type { TemplateData } from "./data";
 import {
   Btn,
@@ -243,6 +244,28 @@ function ContactPage({ d }: { d: TemplateData }) {
             </div>
           </div>
           <MapEmbed d={d} heightClass="h-[340px] sm:h-[400px]" />
+          {d.enquiryFormEnabled && (
+            <div className="lg:col-span-2">
+              <EnquiryForm
+                siteSlug={d.siteSlug}
+                category={d.config.category}
+                businessName={d.name}
+                phone={d.phone}
+                telHref={d.telHref}
+                theme={{
+                  surface: d.spec.palette.surface,
+                  surfaceAlt: d.spec.palette.surfaceAlt,
+                  text: d.spec.palette.text,
+                  muted: d.spec.palette.muted,
+                  border: d.spec.palette.border,
+                  accent: d.accent,
+                  onAccent: d.onAccent,
+                  radiusClass: cardRadius[d.spec.radius],
+                  btnRadiusClass: d.spec.radius === "pill" ? "rounded-full" : d.spec.radius === "none" ? "rounded-none" : d.spec.radius === "sm" ? "rounded-md" : "rounded-xl",
+                }}
+              />
+            </div>
+          )}
         </Wrap>
       </Sel>
     </>

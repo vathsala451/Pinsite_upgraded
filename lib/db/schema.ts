@@ -12,8 +12,10 @@ export const users = active.users;
 export const usageEvents = active.usageEvents;
 export const sites = active.sites;
 export const jobs = active.jobs;
+export const enquiries = active.enquiries;
 
 export type UserRow = typeof pgSchema.users.$inferSelect;
 export type PlaceRow = typeof pgSchema.places.$inferSelect;
 export type SiteRow = typeof pgSchema.sites.$inferSelect;
 export type JobRow = typeof pgSchema.jobs.$inferSelect;
+export type EnquiryRow = typeof pgSchema.enquiries.$inferSelect;

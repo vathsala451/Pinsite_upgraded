@@ -3,13 +3,16 @@ import { Plus } from "lucide-react";
 import { UserMenu } from "@/components/auth/UserMenu";
 import { getCurrentUser } from "@/lib/auth/session";
 import { BrandMark } from "@/components/ui/BrandMark";
+import { countUnreadEnquiriesForUser } from "@/lib/enquiries/store";
 
 interface AppHeaderProps {
-  activePath?: "sites" | "new";
+  activePath?: "sites" | "new" | "enquiries";
 }
 
 export async function AppHeader({ activePath }: AppHeaderProps) {
   const user = await getCurrentUser();
+  const unreadCount = user ? await countUnreadEnquiriesForUser(user.id) : 0;
+
   return (
     <header className="fixed top-0 inset-x-0 z-50 bg-surface/95 border-b border-border shadow-soft">
       <div className="h-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 flex items-center justify-between gap-4">
@@ -30,6 +33,24 @@ export async function AppHeader({ activePath }: AppHeaderProps) {
             My websites
           </Link>
           <Link
+            href="/enquiries"
+            className={`hidden sm:inline-flex items-center gap-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
+              activePath === "enquiries"
+                ? "text-primary font-semibold"
+                : "text-text-secondary hover:text-text-primary"
+            }`}
+          >
+            <span>Enquiries</span>
+            {unreadCount > 0 && (
+              <span
+                aria-label={`${unreadCount} unread`}
+                className="px-1.5 py-0.5 rounded-full text-[11px] font-semibold leading-none bg-teal-tint text-primary-on-tint border border-primary/20"
+              >
+                {unreadCount}
+              </span>
+            )}
+          </Link>
+          <Link
             href="/#build"
             className="inline-flex items-center gap-1.5 bg-primary text-white px-3 sm:px-4 py-2 rounded-[10px] text-sm font-medium hover:bg-primary-hover transition-colors whitespace-nowrap"
           >
@@ -39,7 +60,7 @@ export async function AppHeader({ activePath }: AppHeaderProps) {
           </Link>
           {user ? (
             <div className="shrink-0">
-              <UserMenu user={user} />
+              <UserMenu user={user} unreadEnquiriesCount={unreadCount} />
             </div>
           ) : (
             <Link

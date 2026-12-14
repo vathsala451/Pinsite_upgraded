@@ -53,6 +53,8 @@ export interface TemplateData {
   websiteUri?: string;
   whatsappHref: string | null;
   emailHref: string | null;
+  enquiryFormEnabled: boolean;
+  siteSlug?: string;
   openNow: boolean | null;
   hours: GroupedHoursRow[];
   todayLine: string | null;
@@ -75,6 +77,7 @@ export interface TemplateData {
 export interface BuildTemplateDataInput {
   place: PlaceDetails;
   config: WebsiteConfig;
+  siteSlug?: string;
   sampleImageUrls?: string[];
   basePath?: string;
   previewQuery?: boolean;
@@ -180,6 +183,8 @@ export function buildTemplateData(input: BuildTemplateDataInput): TemplateData {
     websiteUri: place.websiteUri,
     whatsappHref,
     emailHref,
+    enquiryFormEnabled: Boolean(owner?.enquiryFormEnabled),
+    siteSlug: input.siteSlug,
     openNow: computeOpenNow(place.regularOpeningHours),
     hours,
     todayLine,

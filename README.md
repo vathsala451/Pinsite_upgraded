@@ -59,6 +59,7 @@ Nine templates sit on top of your Google data: Modern Cafe, Heritage Stay, Ateli
 - Edit every section's wording. In the editor each section has a **Section text** block (small label, title, intro; the Contact section also has the button label and footer tagline). Empty fields use the defaults. Titles work on the classic layouts too; labels and intros appear on template layouts. Photos can be uploaded for the hero, about, gallery and each menu/room/service item. Hours, location and Google reviews stay synced from Google (reviews can only be selected, never rewritten).
 - **Optional WhatsApp button (Stage 1).** OFF by default. In the Contact section of the editor, owners can enable **Show WhatsApp button**, choose a country code (defaulting to the business's international phone country), enter a WhatsApp number (or click **Use my business phone**), and customize the pre-filled click-to-chat message (`https://wa.me/<digits>?text=<encoded>`). Requires no API key or environment variable.
 - **Map, Directions & optional Street View (Stage 2).** Published sites use the official Google Maps Embed API (`NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY`) with `place_id`, lazy loading, reserved height, and Google attribution. If the embed key is missing or fails to load, an honest address + **Open in Google Maps** + **Directions** fallback card renders instead. **Directions** buttons link to `https://www.google.com/maps/dir/?api=1&destination=...&destination_place_id=...` for mobile Maps app navigation. Street View embeds are OFF by default and can be enabled in the editor's **Location** section when coordinates are available.
+- **Enquiry form & Dashboard Inbox (Stage 3).** OFF by default. Owners can toggle **Show enquiry form** in the editor's **Contact** section. Submissions are validated with Zod, protected against bots/spam (honeypot, minimum submit delay, link/repeated-text filters, per-IP and per-site rate caps), stored in the `enquiries` table (accessible only to the owning user at `/enquiries`), and emailed via **Resend** (`RESEND_API_KEY`, `ENQUIRY_FROM_EMAIL`) to the owner's verified Google account email with retry + exponential backoff and `Reply-To` set to the visitor email. See `/privacy` for the plain-language draft notice.
 - Definitions live in `lib/templates/registry.ts`; layouts in `components/site/templates/`.
 
 ## Creating and Restricting Google API Keys
@@ -77,6 +78,11 @@ Nine templates sit on top of your Google data: Modern Cafe, Heritage Stay, Ateli
 1. Enable **Maps Embed API** in Google Cloud Console and create a **separate** API key (never reuse `GOOGLE_PLACES_API_KEY`).
 2. Restrict it by **HTTP referrers** (e.g. `http://localhost:3000/*` and `https://your-service.onrender.com/*`) and under **API restrictions** to **Maps Embed API** only.
 3. Add it to `.env` locally and Render's Environment tab as `NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY`. If omitted, Pinsite logs a single server-side warning and shows a clean fallback card with the address and Google Maps links.
+
+### 3. `RESEND_API_KEY` & `ENQUIRY_FROM_EMAIL` (Server-side only)
+1. Create a Resend account, verify your sending domain (add the DNS records shown by Resend), and create an API key.
+2. Add `RESEND_API_KEY` and `ENQUIRY_FROM_EMAIL` (for example `Pinsite Enquiries <enquiries@your-verified-domain.com>`) to `.env` locally and Render's Environment tab.
+3. Enquiries are always stored in the database first and retried on transient email errors so leads are never lost. Emails are sent exclusively to the website owner's verified Google account email with the visitor set as `Reply-To`.
 
 ## Places Field Mask & Higher-SKU Billing Fields
 

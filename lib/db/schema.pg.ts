@@ -1,4 +1,4 @@
-import { bigint, jsonb, pgTable, text } from "drizzle-orm/pg-core";
+import { bigint, boolean, jsonb, pgTable, text } from "drizzle-orm/pg-core";
 
 export interface NotificationPrefs {
   weeklySummary?: boolean;
@@ -77,5 +77,22 @@ export const jobs = pgTable("jobs", {
     .default("pending"),
   step: text("step").notNull().default("found"),
   error: text("error"),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
+});
+
+export const enquiries = pgTable("enquiries", {
+  id: text("id").primaryKey(),
+  siteId: text("site_id")
+    .notNull()
+    .references(() => sites.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  phone: text("phone"),
+  email: text("email"),
+  message: text("message").notNull(),
+  preferredDate: text("preferred_date"),
+  language: text("language").notNull().default("en"),
+  isRead: boolean("is_read").notNull().default(false),
+  emailStatus: text("email_status").notNull().default("pending"),
+  emailError: text("email_error"),
   createdAt: bigint("created_at", { mode: "number" }).notNull(),
 });

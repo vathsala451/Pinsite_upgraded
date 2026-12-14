@@ -76,3 +76,20 @@ export const jobs = sqliteTable("jobs", {
   error: text("error"),
   createdAt: integer("created_at", { mode: "number" }).notNull(),
 });
+
+export const enquiries = sqliteTable("enquiries", {
+  id: text("id").primaryKey(),
+  siteId: text("site_id")
+    .notNull()
+    .references(() => sites.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  phone: text("phone"),
+  email: text("email"),
+  message: text("message").notNull(),
+  preferredDate: text("preferred_date"),
+  language: text("language").notNull().default("en"),
+  isRead: integer("is_read", { mode: "boolean" }).notNull().default(false),
+  emailStatus: text("email_status").notNull().default("pending"),
+  emailError: text("email_error"),
+  createdAt: integer("created_at", { mode: "number" }).notNull(),
+});

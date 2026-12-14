@@ -182,6 +182,7 @@ export const WebsiteConfigSchema = z.object({
       whatsappNumber: z.string().max(40).optional(),
       whatsappMessage: z.string().max(500).optional(),
       streetViewEnabled: z.boolean().optional(),
+      enquiryFormEnabled: z.boolean().optional(),
       email: z.string().max(120).optional(),
       notes: z.record(z.string(), z.string()).optional(),
       policies: z.array(OwnerPolicyItemSchema).optional(),

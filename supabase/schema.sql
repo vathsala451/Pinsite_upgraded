@@ -63,6 +63,22 @@ CREATE TABLE IF NOT EXISTS jobs (
   created_at BIGINT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS enquiries (
+  id TEXT PRIMARY KEY,
+  site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  phone TEXT,
+  email TEXT,
+  message TEXT NOT NULL,
+  preferred_date TEXT,
+  language TEXT NOT NULL DEFAULT 'en',
+  is_read BOOLEAN NOT NULL DEFAULT FALSE,
+  email_status TEXT NOT NULL DEFAULT 'pending',
+  email_error TEXT,
+  created_at BIGINT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_users_email ON users (lower(email));
 CREATE INDEX IF NOT EXISTS idx_sites_user ON sites (user_id, updated_at);
 CREATE INDEX IF NOT EXISTS idx_usage_user_kind ON usage_events (user_id, kind, created_at);
+CREATE INDEX IF NOT EXISTS idx_enquiries_site_created ON enquiries (site_id, created_at DESC);

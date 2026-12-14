@@ -14,6 +14,7 @@ import { HoursList } from "./ui";
 export interface TemplateSiteProps {
   place: PlaceDetails;
   config: WebsiteConfig;
+  siteSlug?: string;
   activePage?: RestaurantPage;
   basePath?: string;
   previewQuery?: boolean;

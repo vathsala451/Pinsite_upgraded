@@ -10,6 +10,7 @@ import type { RestaurantPage } from "./restaurant/types";
 interface SiteRendererProps {
   place: PlaceDetails;
   config: WebsiteConfig;
+  siteSlug?: string;
   /** Only used on /examples/[category] sample design routes, never on real business sites */
   sampleImageUrls?: string[];
   onSelectSection?: (sectionId: SectionId) => void;
@@ -24,6 +25,7 @@ interface SiteRendererProps {
 export function SiteRenderer({
   place,
   config,
+  siteSlug,
   sampleImageUrls,
   onSelectSection,
   onUploadGalleryClick,
@@ -37,6 +39,7 @@ export function SiteRenderer({
       <TemplateSite
         place={place}
         config={config}
+        siteSlug={siteSlug}
         activePage={activePage}
         basePath={basePath}
         previewQuery={previewQuery}
@@ -53,6 +56,7 @@ export function SiteRenderer({
       <RestaurantSite
         place={place}
         config={config}
+        siteSlug={siteSlug}
         activePage={activePage}
         basePath={basePath}
         previewQuery={previewQuery}
@@ -68,6 +72,7 @@ export function SiteRenderer({
     <CategoryMultiPageSite
       place={place}
       config={config}
+      siteSlug={siteSlug}
       activePage={activePage}
       basePath={basePath}
       previewQuery={previewQuery}

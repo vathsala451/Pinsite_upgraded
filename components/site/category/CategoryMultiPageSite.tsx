@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import type { SectionId, WebsiteConfig } from "@/lib/ai/schema";
 import { CustomSectionBlock } from "../CustomSectionBlock";
+import { EnquiryForm } from "../EnquiryForm";
 import { GoogleMapCard } from "../GoogleMapCard";
 import type { BusinessCategory, PlaceDetails } from "@/lib/places/types";
 import { computeOpenNow, groupOpeningHours } from "@/lib/site/hours";
@@ -41,6 +42,7 @@ import { CATEGORY_THEMES, getFontPairClass } from "../themes";
 export interface CategoryMultiPageSiteProps {
   place: PlaceDetails;
   config: WebsiteConfig;
+  siteSlug?: string;
   activePage?: RestaurantPage;
   basePath?: string;
   previewQuery?: boolean;
@@ -97,6 +99,7 @@ function getOfferingsMeta(category: BusinessCategory): {
 export function CategoryMultiPageSite({
   place,
   config,
+  siteSlug,
   activePage = "home",
   basePath,
   previewQuery,
@@ -1571,6 +1574,27 @@ export function CategoryMultiPageSite({
                 btnRadiusClass: "rounded-lg",
               }}
             />
+
+            {Boolean(config.ownerInputs?.enquiryFormEnabled) && (
+              <EnquiryForm
+                siteSlug={siteSlug}
+                category={config.category}
+                businessName={businessName}
+                phone={phone}
+                telHref={telHref}
+                theme={{
+                  surface,
+                  surfaceAlt,
+                  text: textPrimary,
+                  muted: textMuted,
+                  border,
+                  accent,
+                  onAccent: accentText,
+                  radiusClass: "rounded-2xl",
+                  btnRadiusClass: "rounded-lg",
+                }}
+              />
+            )}
           </div>
         )}
       </main>

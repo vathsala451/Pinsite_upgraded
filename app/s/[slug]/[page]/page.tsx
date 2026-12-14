@@ -87,6 +87,7 @@ export default async function PublishedSiteSubPage({
       <SiteRenderer
         place={place}
         config={config}
+        siteSlug={slug}
         activePage={parsedPage}
         basePath={`/s/${slug}`}
         previewQuery={allowDraft}

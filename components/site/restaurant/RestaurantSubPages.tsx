@@ -21,6 +21,7 @@ import {
 import type { SectionId, WebsiteConfig } from "@/lib/ai/schema";
 import type { GroupedHoursRow } from "@/lib/site/hours";
 import type { PlaceDetails } from "@/lib/places/types";
+import { EnquiryForm } from "../EnquiryForm";
 import { GoogleMapCard } from "../GoogleMapCard";
 import {
   buildOpenInMapsUrl,
@@ -33,6 +34,7 @@ import {
 interface CommonSubPageProps {
   place: PlaceDetails;
   config: WebsiteConfig;
+  siteSlug?: string;
   businessName: string;
   address: string;
   phone: string;
@@ -827,6 +829,7 @@ export function RestaurantAboutPage({
 export function RestaurantContactPage({
   place,
   config,
+  siteSlug,
   businessName,
   address,
   phone,
@@ -991,6 +994,27 @@ export function RestaurantContactPage({
           btnRadiusClass: "rounded-lg",
         }}
       />
+
+      {Boolean(config.ownerInputs?.enquiryFormEnabled) && (
+        <EnquiryForm
+          siteSlug={siteSlug}
+          category={config.category}
+          businessName={businessName}
+          phone={phone}
+          telHref={telHref}
+          theme={{
+            surface: "#FFFFFF",
+            surfaceAlt: "#FBF7F2",
+            text: "#1D1B1B",
+            muted: "#4E4541",
+            border: "#E8DDD0",
+            accent,
+            onAccent: accentText,
+            radiusClass: "rounded-2xl",
+            btnRadiusClass: "rounded-lg",
+          }}
+        />
+      )}
     </div>
   );
 }

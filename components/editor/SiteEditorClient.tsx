@@ -1869,6 +1869,48 @@ export function SiteEditorClient({
               }))
             }
           />
+
+          <div className="p-3.5 rounded-[12px] border border-border bg-surface space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold text-text-primary">
+                Enquiry form
+              </span>
+              <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-surface-subtle text-text-secondary border border-border">
+                Optional
+              </span>
+            </div>
+
+            <label className="flex items-center gap-2.5 text-sm font-medium text-text-primary cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(config.ownerInputs?.enquiryFormEnabled)}
+                onChange={(e) =>
+                  updateConfig((prev) => ({
+                    ...prev,
+                    ownerInputs: {
+                      ...prev.ownerInputs,
+                      enquiryFormEnabled: e.target.checked,
+                    },
+                  }))
+                }
+                className="rounded border-border text-primary focus:ring-primary"
+              />
+              <span>Show enquiry form</span>
+            </label>
+
+            <p className="text-xs text-text-secondary leading-relaxed">
+              Visitors can send an enquiry from your Contact section and Contact page. Submissions are saved in your{" "}
+              <a
+                href="/enquiries"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary font-medium hover:underline"
+              >
+                Enquiries inbox
+              </a>{" "}
+              and emailed to your verified Google account email when Resend is configured.
+            </p>
+          </div>
         </div>
       )}
 

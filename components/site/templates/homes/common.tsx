@@ -4,6 +4,7 @@ import * as React from "react";
 import { Check, Mail, Star } from "lucide-react";
 import type { BuiltinSectionId, CustomSection } from "@/lib/ai/schema";
 import { CustomSectionBlock } from "../../CustomSectionBlock";
+import { EnquiryForm } from "../../EnquiryForm";
 import type { TemplateData } from "../data";
 import {
   DirectionsCta,
@@ -227,6 +228,28 @@ export function DefaultContact(d: TemplateData) {
         {d.emailHref && (
           <div className="mt-5 flex flex-wrap justify-center gap-5 text-sm">
             <a href={d.emailHref} className="inline-flex items-center gap-1.5 underline"><Mail className="w-4 h-4" strokeWidth={1.5} />Email</a>
+          </div>
+        )}
+        {d.enquiryFormEnabled && (
+          <div className="mt-10 max-w-xl mx-auto">
+            <EnquiryForm
+              siteSlug={d.siteSlug}
+              category={d.config.category}
+              businessName={d.name}
+              phone={d.phone}
+              telHref={d.telHref}
+              theme={{
+                surface: d.spec.palette.surface,
+                surfaceAlt: d.spec.palette.surfaceAlt,
+                text: d.spec.palette.text,
+                muted: d.spec.palette.muted,
+                border: d.spec.palette.border,
+                accent: d.accent,
+                onAccent: d.onAccent,
+                radiusClass: cardRadius[d.spec.radius],
+                btnRadiusClass: btnRadius[d.spec.radius],
+              }}
+            />
           </div>
         )}
       </Wrap>
