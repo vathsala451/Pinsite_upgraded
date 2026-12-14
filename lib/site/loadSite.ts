@@ -9,6 +9,7 @@ import { getPlaceDetails } from "@/lib/places/details";
 import type { PlaceDetails } from "@/lib/places/types";
 
 export async function loadSiteBySlug(slug: string, allowDraft: boolean) {
+  getEnvStatus();
   await ensureDbReady();
   const rows = await db
     .select()

@@ -1,5 +1,6 @@
 export interface EnvStatus {
   googlePlacesConfigured: boolean;
+  googleMapsEmbedConfigured: boolean;
   openAiConfigured: boolean;
   geminiConfigured: boolean;
   aiProvider: "openai" | "gemini" | "none";
@@ -12,6 +13,9 @@ let loggedOnce = false;
 export function getEnvStatus(): EnvStatus {
   const googlePlacesConfigured = Boolean(
     process.env.GOOGLE_PLACES_API_KEY?.trim()
+  );
+  const googleMapsEmbedConfigured = Boolean(
+    process.env.NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY?.trim()
   );
   const openAiConfigured = Boolean(process.env.OPENAI_API_KEY?.trim());
   const geminiConfigured = Boolean(process.env.GEMINI_API_KEY?.trim());
@@ -33,12 +37,18 @@ export function getEnvStatus(): EnvStatus {
   if (!loggedOnce && typeof window === "undefined") {
     loggedOnce = true;
     console.info(
-      `[Pinsite env] GOOGLE_PLACES_API_KEY=${googlePlacesConfigured ? "loaded" : "missing"} | OPENAI_API_KEY=${openAiConfigured ? "loaded" : "missing"} | GEMINI_API_KEY=${geminiConfigured ? "loaded" : "missing"} | AI_PROVIDER=${aiProvider} (${aiModel}) | NEXT_PUBLIC_APP_URL=${appUrl}`
+      `[Pinsite env] GOOGLE_PLACES_API_KEY=${googlePlacesConfigured ? "loaded" : "missing"} | NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY=${googleMapsEmbedConfigured ? "loaded" : "missing"} | OPENAI_API_KEY=${openAiConfigured ? "loaded" : "missing"} | GEMINI_API_KEY=${geminiConfigured ? "loaded" : "missing"} | AI_PROVIDER=${aiProvider} (${aiModel}) | NEXT_PUBLIC_APP_URL=${appUrl}`
     );
+    if (!googleMapsEmbedConfigured) {
+      console.warn(
+        "[Pinsite env] NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY is missing — published sites will render the Google Maps fallback card instead of interactive map embeds."
+      );
+    }
   }
 
   return {
     googlePlacesConfigured,
+    googleMapsEmbedConfigured,
     openAiConfigured,
     geminiConfigured,
     aiProvider,

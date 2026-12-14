@@ -21,8 +21,9 @@ import {
 import type { SectionId, WebsiteConfig } from "@/lib/ai/schema";
 import type { GroupedHoursRow } from "@/lib/site/hours";
 import type { PlaceDetails } from "@/lib/places/types";
+import { GoogleMapCard } from "../GoogleMapCard";
 import {
-  buildEmbedMapUrl,
+  buildOpenInMapsUrl,
   buildPageHref,
   type GalleryEntry,
   type RestaurantPage,
@@ -603,6 +604,8 @@ export function RestaurantAboutPage({
   heroPhotoUrl,
   aboutPhotoUrl,
   galleryItems,
+  accent,
+  accentText,
   labelAccent,
   fontHeading,
   basePath,
@@ -773,7 +776,7 @@ export function RestaurantAboutPage({
             )}
           </div>
           <a
-            href={directionsUrl}
+            href={buildOpenInMapsUrl(place)}
             target="_blank"
             rel="noopener noreferrer"
             onClick={(e) => e.stopPropagation()}
@@ -785,19 +788,33 @@ export function RestaurantAboutPage({
           </a>
         </div>
 
-        <div className="lg:col-span-6 rounded-xl overflow-hidden border border-[#E8DDD0] shadow-sm min-h-[320px]">
+        <div className="lg:col-span-6">
           {secondaryPhoto ? (
-            <img
-              src={secondaryPhoto}
-              alt={`${businessName} interior`}
-              className="w-full h-[360px] object-cover"
-            />
+            <div className="rounded-xl overflow-hidden border border-[#E8DDD0] shadow-sm min-h-[320px]">
+              <img
+                src={secondaryPhoto}
+                alt={`${businessName} interior`}
+                className="w-full h-[360px] object-cover"
+              />
+            </div>
           ) : (
-            <iframe
-              title={`Map for ${businessName}`}
-              src={buildEmbedMapUrl(place)}
-              referrerPolicy="no-referrer-when-downgrade"
-              className="w-full h-[360px] border-0"
+            <GoogleMapCard
+              place={place}
+              businessName={businessName}
+              address={address}
+              streetViewEnabled={Boolean(config.ownerInputs?.streetViewEnabled)}
+              heightClass="h-[320px] sm:h-[360px]"
+              theme={{
+                surface: "#FFFFFF",
+                surfaceAlt: "#FBF7F2",
+                text: "#1D1B1B",
+                muted: "#4E4541",
+                border: "#E8DDD0",
+                accent,
+                onAccent: accentText,
+                radiusClass: "rounded-xl",
+                btnRadiusClass: "rounded-lg",
+              }}
             />
           )}
         </div>
@@ -809,6 +826,7 @@ export function RestaurantAboutPage({
 /* ------------------------------ CONTACT PAGE ------------------------------ */
 export function RestaurantContactPage({
   place,
+  config,
   businessName,
   address,
   phone,
@@ -955,35 +973,24 @@ export function RestaurantContactPage({
       )}
 
       {/* Map Banner with Floating Direction Card (04-contact) */}
-      <div className="relative rounded-2xl overflow-hidden border border-[#E8DDD0] shadow-sm min-h-[380px] bg-[#EFE9E4]">
-        <iframe
-          title={`Map for ${businessName}`}
-          src={buildEmbedMapUrl(place)}
-          referrerPolicy="no-referrer-when-downgrade"
-          className="w-full h-[400px] border-0"
-        />
-        <div className="sm:absolute sm:bottom-6 sm:left-6 sm:max-w-md bg-white border border-[#E8DDD0] rounded-xl p-5 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1 min-w-0">
-            <div className={`${fontHeading} text-lg font-medium text-[#1D1B1B]`}>
-              Find your way to us
-            </div>
-            {address && (
-              <p className="text-xs text-[#4E4541] break-words">{address}</p>
-            )}
-          </div>
-          <a
-            href={directionsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(e) => e.stopPropagation()}
-            className="px-4 py-2.5 rounded-lg text-xs font-semibold whitespace-nowrap inline-flex items-center justify-center gap-1.5 shrink-0"
-            style={{ backgroundColor: accent, color: accentText }}
-          >
-            <Navigation className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span>Get directions</span>
-          </a>
-        </div>
-      </div>
+      <GoogleMapCard
+        place={place}
+        businessName={businessName}
+        address={address}
+        streetViewEnabled={Boolean(config.ownerInputs?.streetViewEnabled)}
+        heightClass="h-[340px] sm:h-[400px]"
+        theme={{
+          surface: "#FFFFFF",
+          surfaceAlt: "#FBF7F2",
+          text: "#1D1B1B",
+          muted: "#4E4541",
+          border: "#E8DDD0",
+          accent,
+          onAccent: accentText,
+          radiusClass: "rounded-2xl",
+          btnRadiusClass: "rounded-lg",
+        }}
+      />
     </div>
   );
 }

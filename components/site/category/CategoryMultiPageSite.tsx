@@ -25,11 +25,11 @@ import {
 } from "lucide-react";
 import type { SectionId, WebsiteConfig } from "@/lib/ai/schema";
 import { CustomSectionBlock } from "../CustomSectionBlock";
+import { GoogleMapCard } from "../GoogleMapCard";
 import type { BusinessCategory, PlaceDetails } from "@/lib/places/types";
 import { computeOpenNow, groupOpeningHours } from "@/lib/site/hours";
 import {
   buildDirectionsUrl,
-  buildEmbedMapUrl,
   buildGalleryEntries,
   buildPageHref,
   getPhotoUrl,
@@ -1086,12 +1086,24 @@ export function CategoryMultiPageSite({
                       </a>
                     </div>
                   </div>
-                  <div className="min-h-[320px] border-t lg:border-t-0 lg:border-l" style={{ borderColor: border }}>
-                    <iframe
-                      title={`Map for ${businessName}`}
-                      src={buildEmbedMapUrl(place)}
-                      referrerPolicy="no-referrer-when-downgrade"
-                      className="w-full h-full min-h-[320px] border-0"
+                  <div className="p-4 sm:p-6 border-t lg:border-t-0 lg:border-l" style={{ borderColor: border }}>
+                    <GoogleMapCard
+                      place={place}
+                      businessName={businessName}
+                      address={address}
+                      streetViewEnabled={Boolean(config.ownerInputs?.streetViewEnabled)}
+                      heightClass="h-[280px] sm:h-[320px]"
+                      theme={{
+                        surface,
+                        surfaceAlt,
+                        text: textPrimary,
+                        muted: textMuted,
+                        border,
+                        accent,
+                        onAccent: accentText,
+                        radiusClass: "rounded-xl",
+                        btnRadiusClass: "rounded-lg",
+                      }}
                     />
                   </div>
                 </div>
@@ -1541,14 +1553,24 @@ export function CategoryMultiPageSite({
               )}
             </div>
 
-            <div className="rounded-2xl overflow-hidden border min-h-[360px]" style={{ borderColor: border }}>
-              <iframe
-                title={`Map for ${businessName}`}
-                src={buildEmbedMapUrl(place)}
-                referrerPolicy="no-referrer-when-downgrade"
-                className="w-full h-[380px] border-0"
-              />
-            </div>
+            <GoogleMapCard
+              place={place}
+              businessName={businessName}
+              address={address}
+              streetViewEnabled={Boolean(config.ownerInputs?.streetViewEnabled)}
+              heightClass="h-[340px] sm:h-[380px]"
+              theme={{
+                surface,
+                surfaceAlt,
+                text: textPrimary,
+                muted: textMuted,
+                border,
+                accent,
+                onAccent: accentText,
+                radiusClass: "rounded-2xl",
+                btnRadiusClass: "rounded-lg",
+              }}
+            />
           </div>
         )}
       </main>

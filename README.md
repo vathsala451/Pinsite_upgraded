@@ -15,6 +15,7 @@ Copy `.env.example` to `.env` (never commit `.env`):
 
 ```env
 GOOGLE_PLACES_API_KEY=
+NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY=
 OPENAI_API_KEY=
 OPENAI_MODEL=gpt-4o-mini
 GEMINI_API_KEY=
@@ -57,10 +58,12 @@ Nine templates sit on top of your Google data: Modern Cafe, Heritage Stay, Ateli
 - **5 themes per category (45 total).** Every template has its own look plus four alternatives with different colours, fonts, corner styles, light/dark mode and hero layout (full-photo, centred, split). Browse them at `/templates/<id>?theme=<theme-id>` or pick one in the editor's **Templates** tab. Theme definitions live in `lib/templates/themes.ts`.
 - Edit every section's wording. In the editor each section has a **Section text** block (small label, title, intro; the Contact section also has the button label and footer tagline). Empty fields use the defaults. Titles work on the classic layouts too; labels and intros appear on template layouts. Photos can be uploaded for the hero, about, gallery and each menu/room/service item. Hours, location and Google reviews stay synced from Google (reviews can only be selected, never rewritten).
 - **Optional WhatsApp button (Stage 1).** OFF by default. In the Contact section of the editor, owners can enable **Show WhatsApp button**, choose a country code (defaulting to the business's international phone country), enter a WhatsApp number (or click **Use my business phone**), and customize the pre-filled click-to-chat message (`https://wa.me/<digits>?text=<encoded>`). Requires no API key or environment variable.
+- **Map, Directions & optional Street View (Stage 2).** Published sites use the official Google Maps Embed API (`NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY`) with `place_id`, lazy loading, reserved height, and Google attribution. If the embed key is missing or fails to load, an honest address + **Open in Google Maps** + **Directions** fallback card renders instead. **Directions** buttons link to `https://www.google.com/maps/dir/?api=1&destination=...&destination_place_id=...` for mobile Maps app navigation. Street View embeds are OFF by default and can be enabled in the editor's **Location** section when coordinates are available.
 - Definitions live in `lib/templates/registry.ts`; layouts in `components/site/templates/`.
 
-## Creating and Restricting a Google Places API Key
+## Creating and Restricting Google API Keys
 
+### 1. `GOOGLE_PLACES_API_KEY` (Server-side only)
 1. In Google Cloud Console, enable **Places API (New)** and attach an active billing account.
 2. Create an API key under **APIs & Services → Credentials**.
 3. Restrict the key under **API restrictions** to **Places API (New)** only.
@@ -69,6 +72,11 @@ Nine templates sit on top of your Google data: Modern Cafe, Heritage Stay, Ateli
    ```bash
    node --experimental-strip-types scripts/verify-places.ts
    ```
+
+### 2. `NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY` (Browser-visible, restricted)
+1. Enable **Maps Embed API** in Google Cloud Console and create a **separate** API key (never reuse `GOOGLE_PLACES_API_KEY`).
+2. Restrict it by **HTTP referrers** (e.g. `http://localhost:3000/*` and `https://your-service.onrender.com/*`) and under **API restrictions** to **Maps Embed API** only.
+3. Add it to `.env` locally and Render's Environment tab as `NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY`. If omitted, Pinsite logs a single server-side warning and shows a clean fallback card with the address and Google Maps links.
 
 ## Places Field Mask & Higher-SKU Billing Fields
 

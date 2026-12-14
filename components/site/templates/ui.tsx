@@ -6,7 +6,8 @@ import Link from "next/link";
 import { ImageIcon, MapPin, Phone, Star } from "lucide-react";
 import type { SectionId } from "@/lib/ai/schema";
 import type { TemplateRadius } from "@/lib/templates/registry";
-import { buildEmbedMapUrl, buildPageHref, type RestaurantPage } from "../restaurant/types";
+import { GoogleMapCard } from "../GoogleMapCard";
+import { buildPageHref, type RestaurantPage } from "../restaurant/types";
 import type { ReviewView, TemplateData } from "./data";
 
 export const cardRadius: Record<TemplateRadius, string> = {
@@ -348,14 +349,34 @@ export function ReviewCard({
   );
 }
 
-export function MapEmbed({ d, className = "" }: { d: TemplateData; className?: string }) {
+export function MapEmbed({
+  d,
+  className = "",
+  heightClass = "h-[280px] sm:h-[320px]",
+}: {
+  d: TemplateData;
+  className?: string;
+  heightClass?: string;
+}) {
   return (
-    <iframe
-      title={`Map showing ${d.name}`}
-      src={buildEmbedMapUrl(d.place)}
-      loading="lazy"
-      referrerPolicy="no-referrer-when-downgrade"
-      className={`w-full border-0 ${className}`}
+    <GoogleMapCard
+      place={d.place}
+      businessName={d.name}
+      address={d.address}
+      streetViewEnabled={Boolean(d.config.ownerInputs?.streetViewEnabled)}
+      className={className}
+      heightClass={heightClass}
+      theme={{
+        surface: d.spec.palette.surface,
+        surfaceAlt: d.spec.palette.surfaceAlt,
+        text: d.spec.palette.text,
+        muted: d.spec.palette.muted,
+        border: d.spec.palette.border,
+        accent: d.accent,
+        onAccent: d.onAccent,
+        radiusClass: cardRadius[d.spec.radius],
+        btnRadiusClass: btnRadius[d.spec.radius],
+      }}
     />
   );
 }

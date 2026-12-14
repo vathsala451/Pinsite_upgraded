@@ -179,13 +179,13 @@ export function DefaultLocation(d: TemplateData) {
   if (!d.address && !d.place.location) return null;
   return (
     <Sel d={d} id="location" className="py-16 sm:py-20" style={{ backgroundColor: d.spec.palette.surfaceAlt }}>
-      <Wrap className="grid md:grid-cols-5 gap-8 items-stretch">
+      <Wrap className="grid md:grid-cols-5 gap-8 items-start">
         <div className="md:col-span-2 flex flex-col justify-center gap-5">
           <SectionTitle d={d} sid="location" eyebrow="Find us" title="Location" />
           {d.address && <p className="opacity-85">{d.address}</p>}
           <div><DirectionsCta d={d} /></div>
         </div>
-        <MapEmbed d={d} className={`md:col-span-3 h-72 md:h-full min-h-[280px] ${cardRadius[d.spec.radius]}`} />
+        <MapEmbed d={d} heightClass="h-[280px] sm:h-[320px]" className="md:col-span-3" />
       </Wrap>
     </Sel>
   );

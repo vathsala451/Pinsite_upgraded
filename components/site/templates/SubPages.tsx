@@ -242,7 +242,7 @@ function ContactPage({ d }: { d: TemplateData }) {
               <HoursList d={d} />
             </div>
           </div>
-          <MapEmbed d={d} className={`h-[420px] ${cardRadius[d.spec.radius]}`} />
+          <MapEmbed d={d} heightClass="h-[340px] sm:h-[400px]" />
         </Wrap>
       </Sel>
     </>

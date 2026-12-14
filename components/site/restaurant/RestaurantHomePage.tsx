@@ -16,10 +16,10 @@ import {
 } from "lucide-react";
 import type { SectionId, WebsiteConfig } from "@/lib/ai/schema";
 import { CustomSectionBlock } from "../CustomSectionBlock";
+import { GoogleMapCard } from "../GoogleMapCard";
 import type { GroupedHoursRow } from "@/lib/site/hours";
 import type { PlaceDetails } from "@/lib/places/types";
 import {
-  buildEmbedMapUrl,
   buildPageHref,
   type GalleryEntry,
   type RestaurantPage,
@@ -642,12 +642,24 @@ export function RestaurantHomePage({
               </div>
             </div>
 
-            <div className="min-h-[320px] lg:min-h-[380px] border-t lg:border-t-0 lg:border-l border-[#E8DDD0]">
-              <iframe
-                title={`Map for ${businessName}`}
-                src={buildEmbedMapUrl(place)}
-                referrerPolicy="no-referrer-when-downgrade"
-                className="w-full h-full min-h-[320px] border-0"
+            <div className="p-4 sm:p-6 border-t lg:border-t-0 lg:border-l border-[#E8DDD0]">
+              <GoogleMapCard
+                place={place}
+                businessName={businessName}
+                address={address}
+                streetViewEnabled={Boolean(config.ownerInputs?.streetViewEnabled)}
+                heightClass="h-[280px] sm:h-[320px]"
+                theme={{
+                  surface: "#FFFFFF",
+                  surfaceAlt: "#FBF7F2",
+                  text: "#1D1B1B",
+                  muted: "#4E4541",
+                  border: "#E8DDD0",
+                  accent,
+                  onAccent: accentText,
+                  radiusClass: "rounded-xl",
+                  btnRadiusClass: "rounded-lg",
+                }}
               />
             </div>
           </div>

@@ -1977,10 +1977,51 @@ export function SiteEditorClient({
         </div>
       )}
 
-      {(selectedSection === "hours" || selectedSection === "location") && (
+      {selectedSection === "hours" && (
         <p className="text-xs text-text-secondary leading-relaxed">
-          Opening hours and map coordinates sync directly from Google Places. You can hide this section in the left sidebar or add owner notes below.
+          Opening hours sync directly from Google Places. You can hide this section in the left sidebar or add owner notes below.
         </p>
+      )}
+
+      {selectedSection === "location" && (
+        <div className="space-y-3">
+          <p className="text-xs text-text-secondary leading-relaxed">
+            Map pin and directions sync directly from Google Places. You can hide this section in the left sidebar or add owner notes below.
+          </p>
+
+          <div className="rounded-[10px] border border-border bg-surface-subtle/40 p-3.5 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold text-text-primary">
+                Street View
+              </span>
+              <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-surface-subtle text-text-secondary border border-border">
+                Optional
+              </span>
+            </div>
+            <label className="flex items-center gap-2.5 text-sm font-medium text-text-primary cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(config.ownerInputs?.streetViewEnabled)}
+                onChange={(e) =>
+                  updateConfig((prev) => ({
+                    ...prev,
+                    ownerInputs: {
+                      ...prev.ownerInputs,
+                      streetViewEnabled: e.target.checked,
+                    },
+                  }))
+                }
+                className="rounded border-border text-primary focus:ring-primary"
+              />
+              <span>Show Street View embed</span>
+            </label>
+            <p className="text-xs text-text-secondary leading-relaxed">
+              {place.location
+                ? "Displays a Google Street View panorama beside your map when available for this listing."
+                : "Street View requires coordinates from Google Places."}
+            </p>
+          </div>
+        </div>
       )}
 
       {isCustomSectionId(selectedSection) &&
