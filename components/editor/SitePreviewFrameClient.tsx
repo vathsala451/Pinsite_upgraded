@@ -6,8 +6,8 @@ import type { RestaurantPage } from "@/components/site/restaurant/types";
 import type { WebsiteConfig } from "@/lib/ai/schema";
 import type { PlaceDetails } from "@/lib/places/types";
 import {
-  getVisibleSiteLocales,
   resolveLocalizedWebsiteConfig,
+  SITE_LOCALES,
   type SiteLocale,
 } from "@/lib/site/languages";
 
@@ -54,9 +54,9 @@ export function SitePreviewFrameClient({
     () => resolveLocalizedWebsiteConfig(config, previewLocale),
     [config, previewLocale]
   );
-  const availableLocales = React.useMemo(
-    () => getVisibleSiteLocales(config, true),
-    [config]
+  const availableLocales = React.useMemo<SiteLocale[]>(
+    () => [...SITE_LOCALES],
+    []
   );
 
   return (

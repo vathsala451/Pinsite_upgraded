@@ -24,7 +24,7 @@ export function Tabs({
   if (variant === "panel") {
     const many = items.length > 4;
     return (
-      <div className={`flex border-b border-border bg-surface ${many ? "overflow-x-auto" : ""}`}>
+      <div className={`flex border-b border-border bg-surface ${many ? "flex-wrap" : ""}`}>
         {items.map((item) => {
           const active = item.id === activeId;
           return (
@@ -33,8 +33,8 @@ export function Tabs({
               type="button"
               onClick={() => onChange(item.id)}
               className={`${
-                many ? "shrink-0 px-2.5 text-xs whitespace-nowrap" : "flex-1 text-sm"
-              } py-3 text-center font-medium transition-colors border-b-2 ${
+                many ? "flex-1 min-w-[20%] px-1.5 text-[11px] whitespace-nowrap" : "flex-1 text-sm"
+              } py-2.5 text-center font-medium transition-colors border-b-2 ${
                 active
                   ? "text-primary border-primary font-semibold"
                   : "text-text-secondary border-transparent hover:text-text-primary"

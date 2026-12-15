@@ -7,10 +7,10 @@ import {
 import { SiteRenderer } from "@/components/site/SiteRenderer";
 import { getCurrentUser } from "@/lib/auth/session";
 import {
-  getVisibleSiteLocales,
   isLanguagePublishable,
   isSiteAdditionalLocale,
   resolveLocalizedWebsiteConfig,
+  SITE_LOCALES,
 } from "@/lib/site/languages";
 import {
   buildLocalBusinessJsonLd,
@@ -44,9 +44,6 @@ export async function generateMetadata({
 
   // 1) Localized home route: /s/{slug}/{lang}
   if (isSiteAdditionalLocale(page)) {
-    if (!isLanguagePublishable(data.config, page) && !includeUnreviewed) {
-      return { title: "Page not found — Pinsite" };
-    }
     return buildSiteMetadata(
       slug,
       data.place,
@@ -95,13 +92,10 @@ export default async function PublishedSiteSegmentPage({
     notFound();
   }
   const includeUnreviewed = allowDraft && isOwner;
-  const availableLocales = getVisibleSiteLocales(data.config, includeUnreviewed);
+  const availableLocales = [...SITE_LOCALES];
 
   // 1) Localized home route: /s/{slug}/{lang}
   if (isSiteAdditionalLocale(page)) {
-    if (!isLanguagePublishable(data.config, page) && !includeUnreviewed) {
-      notFound();
-    }
     const localizedConfig = resolveLocalizedWebsiteConfig(data.config, page);
     const jsonLd = buildLocalBusinessJsonLd(slug, data.place, localizedConfig, page);
 
@@ -111,7 +105,10 @@ export default async function PublishedSiteSegmentPage({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
-        {(data.site.status !== "published" || !isLanguagePublishable(data.config, page)) && (
+        {(data.site.status !== "published" ||
+          (includeUnreviewed &&
+            Boolean(data.config.translations?.[page]?.enabled) &&
+            !isLanguagePublishable(data.config, page))) && (
           <div className="bg-teal-tint border-b border-primary/20 px-4 py-2 text-center text-xs font-medium text-primary-on-tint">
             Preview mode — review &amp; approve this language in the editor before publishing.
           </div>

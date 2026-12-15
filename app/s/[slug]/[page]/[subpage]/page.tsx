@@ -7,10 +7,10 @@ import {
 import { SiteRenderer } from "@/components/site/SiteRenderer";
 import { getCurrentUser } from "@/lib/auth/session";
 import {
-  getVisibleSiteLocales,
   isLanguagePublishable,
   isSiteAdditionalLocale,
   resolveLocalizedWebsiteConfig,
+  SITE_LOCALES,
 } from "@/lib/site/languages";
 import {
   buildLocalBusinessJsonLd,
@@ -46,9 +46,6 @@ export async function generateMetadata({
     return { title: "Page not found — Pinsite" };
   }
   const includeUnreviewed = allowDraft && isOwner;
-  if (!isLanguagePublishable(data.config, page) && !includeUnreviewed) {
-    return { title: "Page not found — Pinsite" };
-  }
 
   return buildSiteMetadata(
     slug,
@@ -93,12 +90,9 @@ export default async function PublishedLocalizedSiteSubPage({
     notFound();
   }
   const includeUnreviewed = allowDraft && isOwner;
-  if (!isLanguagePublishable(data.config, page) && !includeUnreviewed) {
-    notFound();
-  }
 
   const localizedConfig = resolveLocalizedWebsiteConfig(data.config, page);
-  const availableLocales = getVisibleSiteLocales(data.config, includeUnreviewed);
+  const availableLocales = [...SITE_LOCALES];
   const jsonLd = buildLocalBusinessJsonLd(slug, data.place, localizedConfig, page);
 
   return (
@@ -107,7 +101,10 @@ export default async function PublishedLocalizedSiteSubPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      {(data.site.status !== "published" || !isLanguagePublishable(data.config, page)) && (
+      {(data.site.status !== "published" ||
+        (includeUnreviewed &&
+          Boolean(data.config.translations?.[page]?.enabled) &&
+          !isLanguagePublishable(data.config, page))) && (
         <div className="bg-teal-tint border-b border-primary/20 px-4 py-2 text-center text-xs font-medium text-primary-on-tint">
           Preview mode — review &amp; approve this language in the editor before publishing.
         </div>

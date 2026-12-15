@@ -49,7 +49,10 @@ export function SiteLanguageSwitcher({
 
   if (variant === "mobile") {
     return (
-      <div className="pt-2 mt-2 border-t flex flex-wrap items-center gap-2" style={{ borderColor }}>
+      <div
+        className="pt-2 mt-2 border-t flex flex-wrap items-center gap-2"
+        style={{ borderColor }}
+      >
         <span className="inline-flex items-center gap-1.5 text-xs opacity-70 mr-1">
           <Globe className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
           <span>{SITE_LOCALE_META[siteLocale].native}</span>
@@ -60,7 +63,11 @@ export function SiteLanguageSwitcher({
           const cls =
             "px-2.5 py-1 rounded-md text-xs font-medium border transition-opacity whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current";
           const st = active
-            ? { backgroundColor: accentColor, color: onAccentColor, borderColor: accentColor }
+            ? {
+                backgroundColor: accentColor,
+                color: onAccentColor,
+                borderColor: accentColor,
+              }
             : { borderColor, color: textColor };
 
           if (onSelectLocale || !siteSlug) {
@@ -90,6 +97,45 @@ export function SiteLanguageSwitcher({
             </a>
           );
         })}
+      </div>
+    );
+  }
+
+  if (availableLocales.length > 3) {
+    return (
+      <div
+        role="navigation"
+        aria-label="Language"
+        className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 shrink-0"
+        style={{ borderColor, color: textColor }}
+      >
+        <Globe className="w-3.5 h-3.5 opacity-75 shrink-0" strokeWidth={1.5} />
+        <select
+          aria-label="Language"
+          value={siteLocale}
+          onChange={(e) => {
+            const next = e.target.value as SiteLocale;
+            if (onSelectLocale || !siteSlug) {
+              onSelectLocale?.(next);
+            } else {
+              window.location.assign(
+                buildLocalizedSiteHref(siteSlug, next, activePage, previewQuery)
+              );
+            }
+          }}
+          className="bg-transparent text-xs font-medium cursor-pointer focus:outline-none pr-1"
+          style={{ color: textColor }}
+        >
+          {availableLocales.map((loc) => (
+            <option
+              key={loc}
+              value={loc}
+              style={{ color: "#0F172A", backgroundColor: "#FFFFFF" }}
+            >
+              {SITE_LOCALE_META[loc].native}
+            </option>
+          ))}
+        </select>
       </div>
     );
   }

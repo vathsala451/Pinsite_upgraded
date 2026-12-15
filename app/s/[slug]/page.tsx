@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SiteRenderer } from "@/components/site/SiteRenderer";
 import { getCurrentUser } from "@/lib/auth/session";
-import { getVisibleSiteLocales } from "@/lib/site/languages";
+import { SITE_LOCALES } from "@/lib/site/languages";
 import {
   buildLocalBusinessJsonLd,
   buildSiteMetadata,
@@ -62,8 +62,7 @@ export default async function PublishedSitePage({
   }
 
   const { place, config, site } = data;
-  const includeUnreviewed = allowDraft && site.userId === viewer?.id;
-  const availableLocales = getVisibleSiteLocales(config, includeUnreviewed);
+  const availableLocales = [...SITE_LOCALES];
   const jsonLd = buildLocalBusinessJsonLd(slug, place, config, "en");
 
   return (
