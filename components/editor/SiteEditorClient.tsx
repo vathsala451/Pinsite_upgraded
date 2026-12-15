@@ -369,7 +369,8 @@ export function SiteEditorClient({
   function handleUseBusinessPhone() {
     if (!businessPhone) return;
     const split = splitWhatsAppNumber(businessPhone, defaultCountryCode);
-    handleWhatsAppChange(split.countryCode, split.localNumber);
+    const cleanedLocal = split.localNumber.trim().replace(/^0+/, "");
+    handleWhatsAppChange(split.countryCode, cleanedLocal);
   }
 
   // Debounced autosave

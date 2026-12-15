@@ -500,6 +500,19 @@ export function CategoryMultiPageSite({
               accentColor={accent}
               onAccentColor={accentText}
             />
+            {whatsappHref && (
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Chat on WhatsApp"
+                className="px-3 py-2 rounded-lg text-xs lg:text-sm font-semibold border whitespace-nowrap inline-flex items-center gap-1.5 transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current"
+                style={{ borderColor: headerBorder, color: headerText }}
+              >
+                <MessageCircle className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span>WhatsApp</span>
+              </a>
+            )}
             <a
               href={primaryHeaderHref}
               target={telHref ? undefined : "_blank"}

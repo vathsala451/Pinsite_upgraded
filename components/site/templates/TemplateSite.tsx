@@ -93,7 +93,7 @@ function Header({ d, active }: { d: TemplateData; active: RestaurantPage }) {
       target="_blank"
       rel="noopener noreferrer"
       aria-label={d.strings.actions.chatOnWhatsapp}
-      className={`hidden lg:inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold border whitespace-nowrap shrink-0 transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-current ${btnRadius[d.spec.radius]}`}
+      className={`hidden md:inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold border whitespace-nowrap shrink-0 transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-current ${btnRadius[d.spec.radius]}`}
       style={{ borderColor: p.border, color: p.text }}
     >
       <WhatsAppIcon className="w-4 h-4 shrink-0" />
