@@ -101,7 +101,7 @@ function GalleryPage({ d }: { d: TemplateData }) {
   const cur = open !== null ? items[open] : null;
   return (
     <>
-      <PageHead d={d} sid="gallery" eyebrow="Photos" title="Gallery" />
+      <PageHead d={d} sid="gallery" eyebrow={d.strings.headings.gallery} title={d.strings.nav.gallery} />
       <Sel d={d} id="gallery" className="py-14">
         <Wrap>
           {items.length === 0 ? (
@@ -153,7 +153,7 @@ function GalleryPage({ d }: { d: TemplateData }) {
 function ReviewsPage({ d }: { d: TemplateData }) {
   return (
     <>
-      <PageHead d={d} sid="reviews" eyebrow="Google reviews" title="What people say" />
+      <PageHead d={d} sid="reviews" eyebrow={d.strings.status.googleRating} title={d.strings.headings.reviews} />
       <Sel d={d} id="reviews" className="py-14">
         <Wrap>
           <div className="mb-8"><RatingLine d={d} /></div>
@@ -178,7 +178,7 @@ function ReviewsPage({ d }: { d: TemplateData }) {
 function AboutPage({ d }: { d: TemplateData }) {
   return (
     <>
-      <PageHead d={d} sid="about" eyebrow="About" title={d.config.about.heading} />
+      <PageHead d={d} sid="about" eyebrow={d.strings.nav.about} title={d.config.about.heading} />
       <Sel d={d} id="about" className="py-14">
         <Wrap className="grid md:grid-cols-2 gap-10 items-start">
           <p className="text-lg leading-relaxed whitespace-pre-line opacity-90">{d.config.about.body}</p>
@@ -206,7 +206,7 @@ function AboutPage({ d }: { d: TemplateData }) {
 function ContactPage({ d }: { d: TemplateData }) {
   return (
     <>
-      <PageHead d={d} sid="location" eyebrow="Visit & contact" title="Find us" />
+      <PageHead d={d} sid="location" eyebrow={d.strings.headings.contact} title={d.strings.headings.visitUs} />
       <Sel d={d} id="contact" className="py-14">
         <Wrap className="grid lg:grid-cols-2 gap-10">
           <div className="space-y-6">
@@ -226,10 +226,10 @@ function ContactPage({ d }: { d: TemplateData }) {
                   href={d.whatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label="Chat on WhatsApp"
+                  aria-label={d.strings.actions.chatOnWhatsapp}
                   className="hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current rounded"
                 >
-                  Chat on WhatsApp
+                  {d.strings.actions.chatOnWhatsapp}
                 </a>
               </p>
             )}
@@ -239,7 +239,7 @@ function ContactPage({ d }: { d: TemplateData }) {
               <DirectionsCta d={d} />
             </div>
             <div>
-              <h2 className={`text-xl mb-2 ${d.spec.headingClass}`} style={headingStyle(d)}>Opening hours</h2>
+              <h2 className={`text-xl mb-2 ${d.spec.headingClass}`} style={headingStyle(d)}>{d.strings.headings.hours}</h2>
               <HoursList d={d} />
             </div>
           </div>

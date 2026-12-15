@@ -29,6 +29,7 @@ import { EnquiryForm } from "../EnquiryForm";
 import { GoogleMapCard } from "../GoogleMapCard";
 import type { BusinessCategory, PlaceDetails } from "@/lib/places/types";
 import type { SiteLocale } from "@/lib/site/languages";
+import { getSiteStrings } from "@/lib/site/strings";
 import { computeOpenNow, groupOpeningHours } from "@/lib/site/hours";
 import { SiteLanguageSwitcher } from "../SiteLanguageSwitcher";
 import {
@@ -206,6 +207,7 @@ export function CategoryMultiPageSite({
       : "home";
 
   const offeringsMeta = getOfferingsMeta(config.category);
+  const strings = getSiteStrings(siteLocale, config.template);
   const hidden = new Set(config.hiddenSections);
 
   const headerIsDark =
@@ -220,8 +222,7 @@ export function CategoryMultiPageSite({
   const headerBorder = headerIsDark ? "rgba(255,255,255,0.12)" : border;
 
   function pageLabel(p: RestaurantPage): string {
-    if (p === "menu") return offeringsMeta.label;
-    return p.charAt(0).toUpperCase() + p.slice(1);
+    return strings.nav[p] ?? p;
   }
 
   function ctaHref(action: WebsiteConfig["hero"]["primaryCta"]["action"]): string {
@@ -322,14 +323,9 @@ export function CategoryMultiPageSite({
   }
 
   const primaryHeaderHref = telHref || directionsUrl;
-  const primaryHeaderLabel =
-    telHref && config.category === "hotel_stay"
-      ? "Call to enquire"
-      : telHref && config.category === "salon_spa"
-        ? "Call to book"
-        : telHref
-          ? "Call"
-          : "Directions";
+  const primaryHeaderLabel = telHref
+    ? strings.actions.callNow
+    : strings.actions.directions;
 
   const infoItems: Array<{
     key: string;
@@ -1261,10 +1257,10 @@ export function CategoryMultiPageSite({
           >
             <div className="text-center max-w-2xl mx-auto space-y-2">
               <span className="text-xs font-semibold uppercase tracking-widest block" style={{ color: accent }}>
-                Visual Journey
+                {strings.headings.gallery}
               </span>
               <h1 className={`${fonts.heading} text-3xl sm:text-5xl font-semibold`} style={{ color: textPrimary }}>
-                {copyText(config.copy, "gallery", "title", "Gallery")}
+                {copyText(config.copy, "gallery", "title", strings.nav.gallery)}
               </h1>
             </div>
 
@@ -1516,10 +1512,10 @@ export function CategoryMultiPageSite({
           >
             <div>
               <span className="text-xs font-semibold uppercase tracking-widest block mb-1.5" style={{ color: accent }}>
-                Get In Touch
+                {strings.headings.contact}
               </span>
               <h1 className={`${fonts.heading} text-3xl sm:text-5xl font-semibold`} style={{ color: textPrimary }}>
-                {copyText(config.copy, "contact", "title", `Connect with ${businessName}`)}
+                {copyText(config.copy, "contact", "title", strings.headings.visitUs)}
               </h1>
             </div>
 
@@ -1533,7 +1529,7 @@ export function CategoryMultiPageSite({
                 >
                   <Phone className="w-5 h-5" style={{ color: accent }} strokeWidth={1.5} />
                   <h2 className={`${fonts.heading} text-xl font-semibold`} style={{ color: textPrimary }}>
-                    Phone
+                    {strings.actions.call}
                   </h2>
                   <p className="text-sm font-medium" style={{ color: accent }}>{phone}</p>
                 </a>
@@ -1550,9 +1546,9 @@ export function CategoryMultiPageSite({
                 >
                   <MessageCircle className="w-5 h-5" style={{ color: accent }} strokeWidth={1.5} />
                   <h2 className={`${fonts.heading} text-xl font-semibold`} style={{ color: textPrimary }}>
-                    WhatsApp
+                    {strings.actions.whatsappLabel}
                   </h2>
-                  <p className="text-sm font-medium" style={{ color: accent }}>Start chat →</p>
+                  <p className="text-sm font-medium" style={{ color: accent }}>{strings.actions.chatOnWhatsapp} →</p>
                 </a>
               )}
               {ownerEmail && (
@@ -1580,7 +1576,7 @@ export function CategoryMultiPageSite({
                 >
                   <MapPin className="w-5 h-5" style={{ color: accent }} strokeWidth={1.5} />
                   <h2 className={`${fonts.heading} text-xl font-semibold`} style={{ color: textPrimary }}>
-                    Location
+                    {strings.headings.location}
                   </h2>
                   <p className="text-sm leading-relaxed break-words" style={{ color: textMuted }}>{address}</p>
                 </a>
@@ -1593,6 +1589,12 @@ export function CategoryMultiPageSite({
               address={address}
               streetViewEnabled={Boolean(config.ownerInputs?.streetViewEnabled)}
               heightClass="h-[340px] sm:h-[380px]"
+              labels={{
+                openInMaps: strings.actions.openInMaps,
+                directions: strings.actions.directions,
+                fallbackNotice: strings.status.mapFallbackNotice,
+                streetViewTitle: strings.actions.streetViewTitle,
+              }}
               theme={{
                 surface,
                 surfaceAlt,
