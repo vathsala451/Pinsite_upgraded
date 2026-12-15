@@ -1335,6 +1335,19 @@ export function SiteEditorClient({
                 <option value="whatsapp">WhatsApp enquiry</option>
               )}
             </select>
+            {!(config.ownerInputs?.whatsappEnabled && storedWaValid) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setLeftTab("sections");
+                  setSelectedSection("contact");
+                  navigatePreviewPage("contact");
+                }}
+                className="text-xs font-medium text-primary hover:underline text-left pt-1"
+              >
+                Enable WhatsApp button in Contact →
+              </button>
+            )}
           </div>
 
           <div className="space-y-2 pt-1">
