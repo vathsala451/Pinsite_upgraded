@@ -1,5 +1,8 @@
-import OpenAI from "openai";
-import { getEnvStatus } from "../env.ts";
+import {
+  createAiClient,
+  formatAiRequestError,
+  stripJsonFences,
+} from "./client.ts";
 import {
   SiteTranslationSchema,
   type SiteTranslation,
@@ -25,52 +28,6 @@ export class AiTranslationError extends Error {
     this.code = code;
     this.status = status;
   }
-}
-
-function createAiClient(): {
-  client: OpenAI;
-  model: string;
-  provider: string;
-} {
-  const status = getEnvStatus();
-
-  if (status.openAiConfigured) {
-    return {
-      client: new OpenAI({
-        apiKey: process.env.OPENAI_API_KEY!.trim(),
-      }),
-      model: status.aiModel,
-      provider: "openai",
-    };
-  }
-
-  if (status.geminiConfigured) {
-    return {
-      client: new OpenAI({
-        apiKey: process.env.GEMINI_API_KEY!.trim(),
-        baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",
-      }),
-      model: status.aiModel,
-      provider: "gemini",
-    };
-  }
-
-  throw new AiTranslationError(
-    "No AI API key configured. Add OPENAI_API_KEY or GEMINI_API_KEY to .env to run AI translations.",
-    "MISSING_AI_KEY",
-    500
-  );
-}
-
-function stripJsonFences(raw: string): string {
-  const trimmed = raw.trim();
-  if (trimmed.startsWith("```")) {
-    return trimmed
-      .replace(/^```(?:json)?\s*/i, "")
-      .replace(/\s*```$/, "")
-      .trim();
-  }
-  return trimmed;
 }
 
 /**
@@ -126,7 +83,15 @@ export async function translateWebsiteOwnerContent(params: {
   userId?: string;
 }): Promise<{ translation: SiteTranslation; provider: string }> {
   const { config, targetLocale, siteId, userId } = params;
-  const { client, model, provider } = createAiClient();
+  const ai = createAiClient();
+  if (!ai) {
+    throw new AiTranslationError(
+      "No AI API key configured. Add OPENAI_API_KEY or GEMINI_API_KEY to .env to run AI translations.",
+      "MISSING_AI_KEY",
+      500
+    );
+  }
+  const { client, model, provider } = ai;
   const meta = SITE_LOCALE_META[targetLocale];
   const sourcePayload = buildTranslationSourcePayload(config);
 
@@ -155,9 +120,7 @@ STRICT RULES:
     rawContent = completion.choices[0]?.message?.content ?? "";
   } catch (err) {
     throw new AiTranslationError(
-      `AI translation failed: ${
-        err instanceof Error ? err.message : String(err)
-      }`,
+      formatAiRequestError(err),
       "AI_REQUEST_FAILED",
       502
     );
