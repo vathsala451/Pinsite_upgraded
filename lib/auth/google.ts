@@ -10,6 +10,23 @@ export function getAppUrl(): string {
   );
 }
 
+export function getRequestAppUrl(request: Request): string {
+  const url = new URL(request.url);
+  const host =
+    request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() ||
+    request.headers.get("host")?.trim() ||
+    url.host;
+  const proto =
+    request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() ||
+    url.protocol.replace(/:$/, "") ||
+    "http";
+  const hostname = host.split(":")[0]?.toLowerCase();
+  if (hostname === "localhost" || hostname === "127.0.0.1") {
+    return `${proto}://${host}`;
+  }
+  return getAppUrl();
+}
+
 export function isGoogleAuthConfigured(): boolean {
   return Boolean(
     process.env.GOOGLE_CLIENT_ID?.trim() &&
@@ -17,14 +34,19 @@ export function isGoogleAuthConfigured(): boolean {
   );
 }
 
-export function getRedirectUri(): string {
-  return `${getAppUrl()}/api/auth/google/callback`;
+export function getRedirectUri(appUrl?: string): string {
+  const base = appUrl?.trim().replace(/\/+$/, "") || getAppUrl();
+  return `${base}/api/auth/google/callback`;
 }
 
-export function buildGoogleAuthUrl(state: string, loginHint?: string): string {
+export function buildGoogleAuthUrl(
+  state: string,
+  loginHint?: string,
+  appUrl?: string
+): string {
   const params = new URLSearchParams({
     client_id: process.env.GOOGLE_CLIENT_ID!.trim(),
-    redirect_uri: getRedirectUri(),
+    redirect_uri: getRedirectUri(appUrl),
     response_type: "code",
     scope: "openid email profile",
     state,
@@ -52,7 +74,7 @@ interface GoogleIdClaims {
  * directly from Google's token endpoint over TLS, so (per Google's OpenID
  * Connect docs) signature validation can be skipped; we still check iss/aud/exp.
  */
-export async function exchangeCodeForProfile(code: string) {
+export async function exchangeCodeForProfile(code: string, appUrl?: string) {
   const res = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -60,7 +82,7 @@ export async function exchangeCodeForProfile(code: string) {
       code,
       client_id: process.env.GOOGLE_CLIENT_ID!.trim(),
       client_secret: process.env.GOOGLE_CLIENT_SECRET!.trim(),
-      redirect_uri: getRedirectUri(),
+      redirect_uri: getRedirectUri(appUrl),
       grant_type: "authorization_code",
     }),
     cache: "no-store",

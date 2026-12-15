@@ -80,18 +80,21 @@ export function verifyPayload<T extends Record<string, unknown>>(
   }
 }
 
-export function isSecureCookie(): boolean {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim() || "";
-  return appUrl.startsWith("https://");
+export function isSecureCookie(appUrl?: string): boolean {
+  const url = appUrl?.trim() || process.env.NEXT_PUBLIC_APP_URL?.trim() || "";
+  return url.startsWith("https://");
 }
 
-export async function createSession(userId: string): Promise<void> {
+export async function createSession(
+  userId: string,
+  appUrl?: string
+): Promise<void> {
   const exp = Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS;
   const store = await cookies();
   store.set(SESSION_COOKIE, signPayload({ uid: userId, exp }), {
     httpOnly: true,
     sameSite: "lax",
-    secure: isSecureCookie(),
+    secure: isSecureCookie(appUrl),
     path: "/",
     maxAge: SESSION_TTL_SECONDS,
   });
