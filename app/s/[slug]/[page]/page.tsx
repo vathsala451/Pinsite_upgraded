@@ -15,6 +15,7 @@ import {
 import {
   buildLocalBusinessJsonLd,
   buildSiteMetadata,
+  ensureSiteLocaleTranslation,
   loadSiteBySlug,
 } from "@/lib/site/loadSite";
 
@@ -96,7 +97,15 @@ export default async function PublishedSiteSegmentPage({
 
   // 1) Localized home route: /s/{slug}/{lang}
   if (isSiteAdditionalLocale(page)) {
-    const localizedConfig = resolveLocalizedWebsiteConfig(data.config, page);
+    const configWithTranslation = await ensureSiteLocaleTranslation(
+      data.site.id,
+      data.config,
+      page
+    );
+    const localizedConfig = resolveLocalizedWebsiteConfig(
+      configWithTranslation,
+      page
+    );
     const jsonLd = buildLocalBusinessJsonLd(slug, data.place, localizedConfig, page);
 
     return (

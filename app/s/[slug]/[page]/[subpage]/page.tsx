@@ -15,6 +15,7 @@ import {
 import {
   buildLocalBusinessJsonLd,
   buildSiteMetadata,
+  ensureSiteLocaleTranslation,
   loadSiteBySlug,
 } from "@/lib/site/loadSite";
 
@@ -91,7 +92,15 @@ export default async function PublishedLocalizedSiteSubPage({
   }
   const includeUnreviewed = allowDraft && isOwner;
 
-  const localizedConfig = resolveLocalizedWebsiteConfig(data.config, page);
+  const configWithTranslation = await ensureSiteLocaleTranslation(
+    data.site.id,
+    data.config,
+    page
+  );
+  const localizedConfig = resolveLocalizedWebsiteConfig(
+    configWithTranslation,
+    page
+  );
   const availableLocales = [...SITE_LOCALES];
   const jsonLd = buildLocalBusinessJsonLd(slug, data.place, localizedConfig, page);
 

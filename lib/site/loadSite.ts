@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import type { WebsiteConfig } from "@/lib/ai/schema";
+import { translateWebsiteOwnerContent } from "@/lib/ai/translate";
 import { db, ensureDbReady } from "@/lib/db";
 import { places, sites } from "@/lib/db/schema";
 import { getEnvStatus } from "@/lib/env";
@@ -11,8 +12,68 @@ import {
   getVisibleSiteLocales,
   resolveLocalizedWebsiteConfig,
   SITE_LOCALE_META,
+  type SiteAdditionalLocale,
   type SiteLocale,
 } from "@/lib/site/languages";
+
+const inflightTranslations = new Map<string, Promise<WebsiteConfig>>();
+
+export async function ensureSiteLocaleTranslation(
+  siteId: string,
+  config: WebsiteConfig,
+  lang: SiteAdditionalLocale
+): Promise<WebsiteConfig> {
+  if (config.translations?.[lang]) {
+    return config;
+  }
+  const env = getEnvStatus();
+  if (!env.openAiConfigured && !env.geminiConfigured) {
+    return config;
+  }
+
+  const key = `${siteId}:${lang}`;
+  const existing = inflightTranslations.get(key);
+  if (existing) {
+    return existing;
+  }
+
+  const promise = (async () => {
+    try {
+      const { translation } = await translateWebsiteOwnerContent({
+        config,
+        targetLocale: lang,
+        siteId,
+      });
+      const updatedConfig: WebsiteConfig = {
+        ...config,
+        translations: {
+          ...(config.translations ?? {}),
+          [lang]: {
+            ...translation,
+            enabled: true,
+          },
+        },
+      };
+      await ensureDbReady();
+      await db
+        .update(sites)
+        .set({ config: updatedConfig, updatedAt: Date.now() })
+        .where(eq(sites.id, siteId));
+      return updatedConfig;
+    } catch (err) {
+      console.warn(
+        `[Pinsite translate] Auto-translation failed for siteId=${siteId} lang=${lang}:`,
+        err instanceof Error ? err.message : String(err)
+      );
+      return config;
+    } finally {
+      inflightTranslations.delete(key);
+    }
+  })();
+
+  inflightTranslations.set(key, promise);
+  return promise;
+}
 
 export async function loadSiteBySlug(slug: string, allowDraft: boolean) {
   getEnvStatus();
