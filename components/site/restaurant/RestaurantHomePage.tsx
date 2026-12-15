@@ -138,7 +138,10 @@ export function RestaurantHomePage({
       icon: <Star className="w-5 h-5 shrink-0" style={{ color: labelAccent }} strokeWidth={1.5} />,
       title: `${place.rating.toFixed(1)}`,
       detail: place.userRatingCount
-        ? `${place.userRatingCount.toLocaleString()} ${strings.status.reviewsCount}`
+        ? strings.status.reviewsCount.replace(
+            "{count}",
+            place.userRatingCount.toLocaleString()
+          )
         : strings.status.googleRating,
     });
   }
@@ -423,10 +426,10 @@ export function RestaurantHomePage({
                 className="text-xs font-semibold uppercase tracking-widest block"
                 style={{ color: labelAccent }}
               >
-                Our Specialties
+                {strings.headings.services}
               </span>
               <h2 className={`${fontHeading} text-2xl sm:text-3xl font-semibold text-[#1D1B1B]`}>
-                {copyText(config.copy, "services", "title", "Popular dishes")}
+                {copyText(config.copy, "services", "title", strings.headings.services)}
               </h2>
             </div>
 
@@ -440,7 +443,7 @@ export function RestaurantHomePage({
                 className="text-sm font-medium inline-flex items-center gap-1.5 hover:underline self-start sm:self-auto"
                 style={{ color: labelAccent }}
               >
-                <span>View full menu</span>
+                <span>{strings.actions.viewMenu}</span>
                 <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
               </button>
             ) : (
@@ -449,7 +452,7 @@ export function RestaurantHomePage({
                 className="text-sm font-medium inline-flex items-center gap-1.5 hover:underline self-start sm:self-auto"
                 style={{ color: labelAccent }}
               >
-                <span>View full menu</span>
+                <span>{strings.actions.viewMenu}</span>
                 <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
               </Link>
             )}
@@ -508,10 +511,10 @@ export function RestaurantHomePage({
                 className="text-xs font-semibold uppercase tracking-widest block"
                 style={{ color: labelAccent }}
               >
-                Testimonials
+                {strings.headings.reviews}
               </span>
               <h2 className={`${fontHeading} text-2xl sm:text-3xl font-semibold text-[#1D1B1B]`}>
-                {copyText(config.copy, "reviews", "title", "What our guests say")}
+                {copyText(config.copy, "reviews", "title", strings.headings.reviews)}
               </h2>
             </div>
 
@@ -525,7 +528,7 @@ export function RestaurantHomePage({
                 className="text-sm font-medium inline-flex items-center gap-1.5 hover:underline self-start sm:self-auto"
                 style={{ color: labelAccent }}
               >
-                <span>All reviews</span>
+                <span>{strings.nav.reviews}</span>
                 <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
               </button>
             ) : (
@@ -534,7 +537,7 @@ export function RestaurantHomePage({
                 className="text-sm font-medium inline-flex items-center gap-1.5 hover:underline self-start sm:self-auto"
                 style={{ color: labelAccent }}
               >
-                <span>All reviews</span>
+                <span>{strings.nav.reviews}</span>
                 <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
               </Link>
             )}
@@ -621,10 +624,10 @@ export function RestaurantHomePage({
                   className="text-xs font-semibold uppercase tracking-widest block"
                   style={{ color: labelAccent }}
                 >
-                  Find Us
+                  {strings.headings.location}
                 </span>
                 <h2 className={`${fontHeading} text-2xl sm:text-3xl font-semibold text-[#1D1B1B]`}>
-                  {copyText(config.copy, "location", "title", "Visit our restaurant")}
+                  {copyText(config.copy, "location", "title", strings.headings.visitUs)}
                 </h2>
               </div>
 
@@ -657,7 +660,7 @@ export function RestaurantHomePage({
                   style={{ backgroundColor: accent, color: accentText }}
                 >
                   <Navigation className="w-4 h-4" strokeWidth={1.5} />
-                  <span>Get directions</span>
+                  <span>{strings.actions.directions}</span>
                 </a>
               </div>
             </div>
@@ -669,6 +672,12 @@ export function RestaurantHomePage({
                 address={address}
                 streetViewEnabled={Boolean(config.ownerInputs?.streetViewEnabled)}
                 heightClass="h-[280px] sm:h-[320px]"
+                labels={{
+                  openInMaps: strings.actions.openInMaps,
+                  directions: strings.actions.directions,
+                  fallbackNotice: strings.status.mapFallbackNotice,
+                  streetViewTitle: strings.actions.streetViewTitle,
+                }}
                 theme={{
                   surface: "#FFFFFF",
                   surfaceAlt: "#FBF7F2",

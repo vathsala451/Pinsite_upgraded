@@ -451,7 +451,7 @@ export function RestaurantFooter({
 
           <div className="space-y-2 text-xs">
             <div className="font-semibold uppercase tracking-wider text-[#FFB77D]">
-              Location &amp; Contact
+              {strings.headings.contact}
             </div>
             {address && (
               <p className="text-[#D6C2BC] leading-relaxed">{address}</p>
@@ -468,7 +468,7 @@ export function RestaurantFooter({
 
           <div className="space-y-2 text-xs">
             <div className="font-semibold uppercase tracking-wider text-[#FFB77D]">
-              Opening Hours
+              {strings.headings.hours}
             </div>
             {groupedHours.length > 0 ? (
               groupedHours.slice(0, 4).map((row) => (
@@ -477,13 +477,13 @@ export function RestaurantFooter({
                 </p>
               ))
             ) : (
-              <p className="text-[#D6C2BC]">Hours available on Google Maps</p>
+              <p className="text-[#D6C2BC]">{strings.status.hoursUnavailable}</p>
             )}
           </div>
 
           <div className="space-y-2.5 text-xs">
             <div className="font-semibold uppercase tracking-wider text-[#FFB77D]">
-              Connect
+              {strings.headings.quickLinks}
             </div>
             <div className="flex flex-col gap-1.5">
               <a
@@ -492,7 +492,7 @@ export function RestaurantFooter({
                 rel="noopener noreferrer"
                 className="text-[#F8F1E7] hover:underline"
               >
-                Google Maps
+                {strings.actions.openInMaps}
               </a>
               {websiteUri && (
                 <a
@@ -501,12 +501,12 @@ export function RestaurantFooter({
                   rel="noopener noreferrer"
                   className="text-[#F8F1E7] hover:underline"
                 >
-                  Official website
+                  {strings.actions.visitWebsite}
                 </a>
               )}
             </div>
             <p className="text-[#A99B94] pt-2">
-              Data from Google Places • Built with Pinsite
+              {strings.defaults.builtWithPinsite}
             </p>
           </div>
         </div>
