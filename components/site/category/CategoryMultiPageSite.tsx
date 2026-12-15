@@ -28,7 +28,9 @@ import { CustomSectionBlock } from "../CustomSectionBlock";
 import { EnquiryForm } from "../EnquiryForm";
 import { GoogleMapCard } from "../GoogleMapCard";
 import type { BusinessCategory, PlaceDetails } from "@/lib/places/types";
+import type { SiteLocale } from "@/lib/site/languages";
 import { computeOpenNow, groupOpeningHours } from "@/lib/site/hours";
+import { SiteLanguageSwitcher } from "../SiteLanguageSwitcher";
 import {
   buildDirectionsUrl,
   buildGalleryEntries,
@@ -46,6 +48,8 @@ export interface CategoryMultiPageSiteProps {
   activePage?: RestaurantPage;
   basePath?: string;
   previewQuery?: boolean;
+  siteLocale?: SiteLocale;
+  availableLocales?: SiteLocale[];
   sampleImageUrls?: string[];
   onNavigatePage?: (page: RestaurantPage) => void;
   onSelectSection?: (sectionId: SectionId) => void;
@@ -103,6 +107,8 @@ export function CategoryMultiPageSite({
   activePage = "home",
   basePath,
   previewQuery,
+  siteLocale = "en",
+  availableLocales = ["en"],
   sampleImageUrls,
   onNavigatePage,
   onSelectSection,
@@ -418,6 +424,7 @@ export function CategoryMultiPageSite({
 
   return (
     <div
+      data-site-lang={siteLocale}
       className={`min-h-screen flex flex-col ${fonts.body} pb-16 md:pb-0`}
       style={{ backgroundColor: bg, color: textPrimary }}
     >
@@ -481,7 +488,18 @@ export function CategoryMultiPageSite({
             })}
           </nav>
 
-          <div className="hidden md:flex items-center shrink-0">
+          <div className="hidden md:flex items-center gap-2 shrink-0">
+            <SiteLanguageSwitcher
+              siteSlug={siteSlug}
+              siteLocale={siteLocale}
+              availableLocales={availableLocales}
+              activePage={resolvedPage}
+              previewQuery={previewQuery}
+              borderColor={headerBorder}
+              textColor={headerText}
+              accentColor={accent}
+              onAccentColor={accentText}
+            />
             <a
               href={primaryHeaderHref}
               target={telHref ? undefined : "_blank"}
@@ -1582,6 +1600,7 @@ export function CategoryMultiPageSite({
                 businessName={businessName}
                 phone={phone}
                 telHref={telHref}
+                locale={siteLocale}
                 theme={{
                   surface,
                   surfaceAlt,

@@ -135,6 +135,60 @@ export const SectionCopySchema = z.object({
 
 export type SectionCopy = z.infer<typeof SectionCopySchema>;
 
+export const SiteAdditionalLocaleSchema = z.enum(["kn", "hi", "ta", "te"]);
+
+export const TranslatedHighlightSchema = z.object({
+  label: z.string().max(120).optional(),
+  description: z.string().max(320).optional(),
+});
+
+export const TranslatedServiceSchema = z.object({
+  name: z.string().max(120).optional(),
+  description: z.string().max(320).optional(),
+});
+
+export const TranslatedCustomSectionItemSchema = z.object({
+  title: z.string().max(160).optional(),
+  description: z.string().max(500).optional(),
+});
+
+export const TranslatedCustomSectionSchema = z.object({
+  id: CustomSectionIdSchema,
+  eyebrow: z.string().max(80).optional(),
+  heading: z.string().max(160).optional(),
+  body: z.string().max(1500).optional(),
+  ctaLabel: z.string().max(64).optional(),
+  items: z.array(TranslatedCustomSectionItemSchema).max(12).optional(),
+});
+
+export const TranslatedPolicySchema = z.object({
+  question: z.string().max(180).optional(),
+  answer: z.string().max(600).optional(),
+});
+
+export const SiteTranslationSchema = z.object({
+  enabled: z.boolean().default(false),
+  reviewed: z.boolean().default(false),
+  sourceHash: z.string().max(32).optional(),
+  translatedAt: z.number().int().optional(),
+  reviewedAt: z.number().int().optional(),
+  seoTitle: z.string().max(160).optional(),
+  seoDescription: z.string().max(320).optional(),
+  heroHeadline: z.string().max(160).optional(),
+  heroSubheadline: z.string().max(400).optional(),
+  heroPrimaryCtaLabel: z.string().max(64).optional(),
+  aboutHeading: z.string().max(160).optional(),
+  aboutBody: z.string().max(1000).optional(),
+  highlights: z.array(TranslatedHighlightSchema).max(8).optional(),
+  services: z.array(TranslatedServiceSchema).max(12).optional(),
+  copy: z.record(z.string().max(30), SectionCopySchema).optional(),
+  customSections: z.array(TranslatedCustomSectionSchema).max(12).optional(),
+  policies: z.array(TranslatedPolicySchema).max(20).optional(),
+  whatsappMessage: z.string().max(500).optional(),
+});
+
+export type SiteTranslation = z.infer<typeof SiteTranslationSchema>;
+
 export const WebsiteConfigSchema = z.object({
   category: BusinessCategorySchema,
   template: z.enum(TEMPLATE_IDS).optional(),
@@ -183,6 +237,7 @@ export const WebsiteConfigSchema = z.object({
       whatsappMessage: z.string().max(500).optional(),
       streetViewEnabled: z.boolean().optional(),
       enquiryFormEnabled: z.boolean().optional(),
+      useLocalNumerals: z.boolean().optional(),
       email: z.string().max(120).optional(),
       notes: z.record(z.string(), z.string()).optional(),
       policies: z.array(OwnerPolicyItemSchema).optional(),
@@ -191,6 +246,14 @@ export const WebsiteConfigSchema = z.object({
       heroPhotoRemoved: z.boolean().optional(),
       aboutPhotoUrl: z.string().max(300).optional(),
       aboutPhotoRemoved: z.boolean().optional(),
+    })
+    .optional(),
+  translations: z
+    .object({
+      kn: SiteTranslationSchema.optional(),
+      hi: SiteTranslationSchema.optional(),
+      ta: SiteTranslationSchema.optional(),
+      te: SiteTranslationSchema.optional(),
     })
     .optional(),
 }).superRefine((val, ctx) => {

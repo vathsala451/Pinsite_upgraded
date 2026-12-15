@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
 import {
@@ -17,6 +18,7 @@ import {
   Space_Grotesk,
 } from "next/font/google";
 import { normalizeAppLocale } from "@/i18n/config";
+import { isSiteLocale } from "@/lib/site/languages";
 import { getEnvStatus } from "@/lib/env";
 import "./globals.css";
 
@@ -120,20 +122,23 @@ export default async function RootLayout({
   getEnvStatus();
   const locale = normalizeAppLocale(await getLocale());
   const messages = await getMessages();
+  const hdrs = await headers();
+  const siteLangHeader = hdrs.get("x-pinsite-site-locale");
+  const htmlLang = isSiteLocale(siteLangHeader) ? siteLangHeader : locale;
   const localeFontVar =
-    locale === "kn"
+    htmlLang === "kn"
       ? ` ${notoSansKannada.variable}`
-      : locale === "hi"
+      : htmlLang === "hi"
         ? ` ${notoSansDevanagari.variable}`
-        : locale === "ta"
+        : htmlLang === "ta"
           ? ` ${notoSansTamil.variable}`
-          : locale === "te"
+          : htmlLang === "te"
             ? ` ${notoSansTelugu.variable}`
             : "";
 
   return (
     <html
-      lang={locale}
+      lang={htmlLang}
       className={`${plusJakartaSans.variable} ${inter.variable} ${fraunces.variable} ${cormorantGaramond.variable} ${playfairDisplay.variable} ${oswald.variable} ${manrope.variable} ${spaceGrotesk.variable} ${libreBaskerville.variable}${localeFontVar}`}
     >
       <body className="min-h-screen bg-background font-body text-text-body antialiased selection:bg-primary/15 selection:text-primary">

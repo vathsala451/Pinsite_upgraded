@@ -46,7 +46,7 @@ export function DefaultAbout(d: TemplateData) {
           <Photo d={d} src={d.aboutUrl} alt={`${d.name} interior`} className={`w-full aspect-[4/3] ${cardRadius[d.spec.radius]}`} />
         )}
         <div className={d.aboutUrl ? "" : "md:col-span-2 max-w-3xl"}>
-          <SectionTitle d={d} sid="about" eyebrow="About" title={d.config.about.heading} />
+          <SectionTitle d={d} sid="about" eyebrow={d.strings.headings.about} title={d.config.about.heading} />
           <p className="mt-5 leading-relaxed opacity-85 whitespace-pre-line">{d.config.about.body}</p>
         </div>
       </Wrap>
@@ -118,7 +118,7 @@ export function DefaultGallery(d: TemplateData) {
     <Sel d={d} id="gallery" className="py-16 sm:py-24">
       <Wrap>
         <div className="flex items-end justify-between gap-4 mb-8">
-          <SectionTitle d={d} sid="gallery" eyebrow="Gallery" title="A look inside" />
+          <SectionTitle d={d} sid="gallery" eyebrow={d.strings.headings.gallery} title={d.strings.headings.galleryDefaultTitle} />
           {d.gallery.length > 6 && (
             <PageLink d={d} page="gallery" className="text-sm font-semibold underline shrink-0" style={{ color: d.accent }}>
               View all
@@ -142,7 +142,7 @@ export function DefaultReviews(d: TemplateData) {
     <Sel d={d} id="reviews" className="py-16 sm:py-24" style={{ backgroundColor: d.spec.palette.surfaceAlt }}>
       <Wrap>
         <div className="flex items-end justify-between gap-4 mb-10">
-          <SectionTitle d={d} sid="reviews" eyebrow="Google reviews" title="What people say" />
+          <SectionTitle d={d} sid="reviews" eyebrow={d.siteLocale === "en" ? "Google reviews" : d.strings.headings.reviews} title={d.strings.headings.reviewsDefaultTitle} />
           {d.reviews.length > 3 && (
             <PageLink d={d} page="reviews" className="text-sm font-semibold underline shrink-0" style={{ color: d.accent }}>
               Read more
@@ -165,7 +165,7 @@ export function DefaultHours(d: TemplateData) {
     <Sel d={d} id="hours" className="py-16 sm:py-20">
       <Wrap className="grid md:grid-cols-2 gap-10 items-start">
         <div>
-          <SectionTitle d={d} sid="hours" eyebrow="Opening hours" title="When to visit" />
+          <SectionTitle d={d} sid="hours" eyebrow={d.strings.headings.hours} title={d.strings.headings.hoursDefaultTitle} />
           <div className="mt-4"><OpenBadge d={d} /></div>
         </div>
         <div className={`border p-6 ${cardRadius[d.spec.radius]}`} style={surfaceCard(d)}>
@@ -182,7 +182,7 @@ export function DefaultLocation(d: TemplateData) {
     <Sel d={d} id="location" className="py-16 sm:py-20" style={{ backgroundColor: d.spec.palette.surfaceAlt }}>
       <Wrap className="grid md:grid-cols-5 gap-8 items-start">
         <div className="md:col-span-2 flex flex-col justify-center gap-5">
-          <SectionTitle d={d} sid="location" eyebrow="Find us" title="Location" />
+          <SectionTitle d={d} sid="location" eyebrow={d.strings.headings.visitUs} title={d.strings.headings.location} />
           {d.address && <p className="opacity-85">{d.address}</p>}
           <div><DirectionsCta d={d} /></div>
         </div>
@@ -205,7 +205,7 @@ export function DefaultContact(d: TemplateData) {
         <div className="flex flex-wrap justify-center gap-3">
           {d.telHref && (
             <a href={d.telHref} className="px-6 py-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-current" style={{ backgroundColor: d.onAccent, color: d.accent, borderRadius: d.spec.radius === "pill" ? 999 : d.spec.radius === "none" ? 0 : 10 }}>
-              Call {d.phone}
+              {d.strings.actions.call} {d.phone}
             </a>
           )}
           {d.whatsappHref && (
@@ -213,16 +213,16 @@ export function DefaultContact(d: TemplateData) {
               href={d.whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="Chat on WhatsApp"
+              aria-label={d.strings.actions.chatOnWhatsapp}
               className="px-6 py-3 text-sm font-semibold border inline-flex items-center gap-2 transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-current"
               style={{ borderColor: d.onAccent, borderRadius: d.spec.radius === "pill" ? 999 : d.spec.radius === "none" ? 0 : 10 }}
             >
               <WhatsAppIcon className="w-4 h-4 shrink-0" />
-              <span>WhatsApp</span>
+              <span>{d.strings.actions.whatsappLabel}</span>
             </a>
           )}
           <a href={d.directionsUrl} target="_blank" rel="noopener noreferrer" className="px-6 py-3 text-sm font-semibold border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-current" style={{ borderColor: d.onAccent, borderRadius: d.spec.radius === "pill" ? 999 : d.spec.radius === "none" ? 0 : 10 }}>
-            {d.t("contact", { cta: "Directions" }).cta}
+            {d.t("contact", { cta: d.strings.actions.directions }).cta}
           </a>
         </div>
         {d.emailHref && (
@@ -238,6 +238,7 @@ export function DefaultContact(d: TemplateData) {
               businessName={d.name}
               phone={d.phone}
               telHref={d.telHref}
+              locale={d.siteLocale}
               theme={{
                 surface: d.spec.palette.surface,
                 surfaceAlt: d.spec.palette.surfaceAlt,

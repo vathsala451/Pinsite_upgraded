@@ -2,6 +2,7 @@
 
 import type { SectionId, WebsiteConfig } from "@/lib/ai/schema";
 import type { PlaceDetails } from "@/lib/places/types";
+import type { SiteLocale } from "@/lib/site/languages";
 import { CategoryMultiPageSite } from "./category/CategoryMultiPageSite";
 import { TemplateSite } from "./templates/TemplateSite";
 import { RestaurantSite } from "./restaurant/RestaurantSite";
@@ -19,6 +20,8 @@ interface SiteRendererProps {
   activePage?: RestaurantPage;
   basePath?: string;
   previewQuery?: boolean;
+  siteLocale?: SiteLocale;
+  availableLocales?: SiteLocale[];
   onNavigatePage?: (page: RestaurantPage) => void;
 }
 
@@ -32,6 +35,8 @@ export function SiteRenderer({
   activePage = "home",
   basePath,
   previewQuery,
+  siteLocale = "en",
+  availableLocales = ["en"],
   onNavigatePage,
 }: SiteRendererProps) {
   if (config.template) {
@@ -43,6 +48,8 @@ export function SiteRenderer({
         activePage={activePage}
         basePath={basePath}
         previewQuery={previewQuery}
+        siteLocale={siteLocale}
+        availableLocales={availableLocales}
         sampleImageUrls={sampleImageUrls}
         onNavigatePage={onNavigatePage}
         onSelectSection={onSelectSection}
@@ -60,6 +67,8 @@ export function SiteRenderer({
         activePage={activePage}
         basePath={basePath}
         previewQuery={previewQuery}
+        siteLocale={siteLocale}
+        availableLocales={availableLocales}
         sampleImageUrls={sampleImageUrls}
         onNavigatePage={onNavigatePage}
         onSelectSection={onSelectSection}
@@ -76,6 +85,8 @@ export function SiteRenderer({
       activePage={activePage}
       basePath={basePath}
       previewQuery={previewQuery}
+      siteLocale={siteLocale}
+      availableLocales={availableLocales}
       sampleImageUrls={sampleImageUrls}
       onNavigatePage={onNavigatePage}
       onSelectSection={onSelectSection}

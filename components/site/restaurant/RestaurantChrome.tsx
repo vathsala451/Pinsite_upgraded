@@ -4,6 +4,8 @@ import * as React from "react";
 import Link from "next/link";
 import { Menu, MessageCircle, Navigation, Phone, Utensils, X } from "lucide-react";
 import type { GroupedHoursRow } from "@/lib/site/hours";
+import type { SiteLocale } from "@/lib/site/languages";
+import { SiteLanguageSwitcher } from "../SiteLanguageSwitcher";
 import {
   buildPageHref,
   RESTAURANT_PAGE_LABELS,
@@ -63,6 +65,9 @@ interface RestaurantHeaderProps {
   businessName: string;
   visiblePages: RestaurantPage[];
   activePage: RestaurantPage;
+  siteSlug?: string;
+  siteLocale?: SiteLocale;
+  availableLocales?: SiteLocale[];
   basePath?: string;
   previewQuery?: boolean;
   onNavigatePage?: (page: RestaurantPage) => void;
@@ -77,6 +82,9 @@ export function RestaurantHeader({
   businessName,
   visiblePages,
   activePage,
+  siteSlug,
+  siteLocale = "en",
+  availableLocales = ["en"],
   basePath,
   previewQuery,
   onNavigatePage,
@@ -154,7 +162,18 @@ export function RestaurantHeader({
         </nav>
 
         {/* Desktop & Tablet Primary CTA */}
-        <div className="hidden md:flex items-center shrink-0">
+        <div className="hidden md:flex items-center gap-2 shrink-0">
+          <SiteLanguageSwitcher
+            siteSlug={siteSlug}
+            siteLocale={siteLocale}
+            availableLocales={availableLocales}
+            activePage={activePage}
+            previewQuery={previewQuery}
+            borderColor="rgba(255,255,255,0.2)"
+            textColor="#FFFFFF"
+            accentColor={accent}
+            onAccentColor={accentText}
+          />
           <a
             href={primaryHref}
             target={primaryExternal ? "_blank" : undefined}
@@ -211,6 +230,18 @@ export function RestaurantHeader({
                 />
               );
             })}
+            <SiteLanguageSwitcher
+              siteSlug={siteSlug}
+              siteLocale={siteLocale}
+              availableLocales={availableLocales}
+              activePage={activePage}
+              previewQuery={previewQuery}
+              variant="mobile"
+              borderColor="rgba(255,255,255,0.18)"
+              textColor="#FFFFFF"
+              accentColor={accent}
+              onAccentColor={accentText}
+            />
           </nav>
           <div className="pt-2 border-t border-white/10">
             <a

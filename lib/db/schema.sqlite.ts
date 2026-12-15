@@ -41,7 +41,7 @@ export const users = sqliteTable("users", {
 export const usageEvents = sqliteTable("usage_events", {
   id: text("id").primaryKey(),
   userId: text("user_id").notNull(),
-  kind: text("kind", { enum: ["generation"] }).notNull(),
+  kind: text("kind", { enum: ["generation", "translation"] }).notNull(),
   createdAt: integer("created_at", { mode: "number" }).notNull(),
 });
 

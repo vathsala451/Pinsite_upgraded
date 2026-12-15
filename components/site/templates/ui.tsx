@@ -5,6 +5,7 @@ import * as React from "react";
 import Link from "next/link";
 import { ImageIcon, MapPin, Phone, Star } from "lucide-react";
 import type { SectionId } from "@/lib/ai/schema";
+import { formatDisplayDigits } from "@/lib/site/numerals";
 import type { TemplateRadius } from "@/lib/templates/registry";
 import { GoogleMapCard } from "../GoogleMapCard";
 import { buildPageHref, type RestaurantPage } from "../restaurant/types";
@@ -23,8 +24,28 @@ export const btnRadius: Record<TemplateRadius, string> = {
   pill: "rounded-full",
 };
 
+const SCRIPT_FONT_VARS: Record<string, string> = {
+  kn: "var(--font-noto-kannada)",
+  hi: "var(--font-noto-devanagari)",
+  ta: "var(--font-noto-tamil)",
+  te: "var(--font-noto-telugu)",
+};
+
+export function withScriptFontFallback(fontFamily: string, locale?: string): string {
+  const fallback = locale ? SCRIPT_FONT_VARS[locale] : undefined;
+  if (!fallback) return fontFamily;
+  // Insert script Noto font before trailing generic families (serif / sans-serif)
+  const parts = fontFamily.split(",").map((s) => s.trim()).filter(Boolean);
+  const genericIdx = parts.findIndex(
+    (p) => p === "serif" || p === "sans-serif" || p === "monospace"
+  );
+  if (genericIdx === -1) return `${fontFamily}, ${fallback}, sans-serif`;
+  parts.splice(genericIdx, 0, fallback);
+  return parts.join(", ");
+}
+
 export function headingStyle(d: TemplateData): React.CSSProperties {
-  return { fontFamily: d.spec.fontHeading };
+  return { fontFamily: withScriptFontFallback(d.spec.fontHeading, d.siteLocale) };
 }
 
 /** Wraps an editable section so clicking it in the editor selects it. */
@@ -163,7 +184,7 @@ export function PrimaryCta({
       d={d}
       href={d.primaryCta.href}
       external={d.primaryCta.external}
-      ariaLabel={isWa ? "Chat on WhatsApp" : undefined}
+      ariaLabel={isWa ? d.strings.actions.chatOnWhatsapp : undefined}
       className={className}
     >
       {d.primaryCta.href.startsWith("tel:") && (
@@ -179,7 +200,7 @@ export function WhatsAppCta({
   d,
   className = "",
   onDark,
-  label = "WhatsApp",
+  label,
   variant = "outline",
 }: {
   d: TemplateData;
@@ -196,11 +217,11 @@ export function WhatsAppCta({
       external
       variant={variant}
       onDark={onDark}
-      ariaLabel="Chat on WhatsApp"
+      ariaLabel={d.strings.actions.chatOnWhatsapp}
       className={className}
     >
       <WhatsAppIcon className="w-4 h-4 shrink-0" />
-      <span>{label}</span>
+      <span>{label ?? d.strings.actions.whatsappLabel}</span>
     </Btn>
   );
 }
@@ -217,7 +238,7 @@ export function DirectionsCta({
   return (
     <Btn d={d} href={d.directionsUrl} external variant="outline" onDark={onDark} className={className}>
       <MapPin className="w-4 h-4" strokeWidth={1.5} />
-      Get directions
+      {d.siteLocale === "en" ? "Get directions" : d.strings.actions.directions}
     </Btn>
   );
 }
@@ -264,12 +285,21 @@ export function Stars({ value, color }: { value: number; color: string }) {
 
 export function RatingLine({ d, className = "" }: { d: TemplateData; className?: string }) {
   if (typeof d.rating !== "number") return null;
+  const formattedRating = formatDisplayDigits(d.rating.toFixed(1), d.siteLocale, d.useLocalNumerals);
+  const formattedCount =
+    typeof d.ratingCount === "number"
+      ? formatDisplayDigits(d.ratingCount, d.siteLocale, d.useLocalNumerals)
+      : null;
   return (
     <span className={`inline-flex items-center gap-2 text-sm ${className}`}>
       <Stars value={d.rating} color={d.accent} />
-      <span className="font-semibold">{d.rating.toFixed(1)}</span>
-      {typeof d.ratingCount === "number" && (
-        <span className="opacity-70">({d.ratingCount} Google reviews)</span>
+      <span className="font-semibold">{formattedRating}</span>
+      {formattedCount !== null && (
+        <span className="opacity-70">
+          {d.siteLocale === "en"
+            ? `(${formattedCount} Google reviews)`
+            : d.strings.status.reviewsCount.replace("{count}", formattedCount)}
+        </span>
       )}
     </span>
   );
@@ -288,8 +318,8 @@ export function OpenBadge({ d, className = "" }: { d: TemplateData; className?: 
           style={{ backgroundColor: d.openNow ? "#16A34A" : "#9CA3AF" }}
         />
       )}
-      {d.openNow === null ? "" : d.openNow ? "Open now" : "Closed now"}
-      {d.todayLine ? `${d.openNow === null ? "" : " · "}Today ${d.todayLine}` : ""}
+      {d.openNow === null ? "" : d.openNow ? d.strings.status.openNow : d.strings.status.closedNow}
+      {d.todayLine ? `${d.openNow === null ? "" : " · "}${d.strings.status.today} ${d.todayLine}` : ""}
     </span>
   );
 }
@@ -366,6 +396,12 @@ export function MapEmbed({
       streetViewEnabled={Boolean(d.config.ownerInputs?.streetViewEnabled)}
       className={className}
       heightClass={heightClass}
+      labels={{
+        openInMaps: d.strings.actions.openInMaps,
+        directions: d.strings.actions.directions,
+        fallbackNotice: d.strings.status.mapFallbackNotice,
+        streetViewTitle: d.strings.actions.streetViewTitle,
+      }}
       theme={{
         surface: d.spec.palette.surface,
         surfaceAlt: d.spec.palette.surfaceAlt,
@@ -425,12 +461,12 @@ export function PageLink({
 
 export function pageLabel(d: TemplateData, page: RestaurantPage): string {
   const labels: Record<RestaurantPage, string> = {
-    home: "Home",
-    menu: d.spec.offerings.nav,
-    gallery: "Gallery",
-    reviews: "Reviews",
-    about: "About",
-    contact: "Contact",
+    home: d.strings.nav.home,
+    menu: d.siteLocale === "en" ? d.spec.offerings.nav : d.strings.nav.menu,
+    gallery: d.strings.nav.gallery,
+    reviews: d.strings.nav.reviews,
+    about: d.strings.nav.about,
+    contact: d.strings.nav.contact,
   };
   return labels[page];
 }

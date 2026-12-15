@@ -460,6 +460,7 @@
     "tabTemplates": "Templates",
     "tabStyle": "Style",
     "tabPhotos": "Photos",
+    "tabLanguages": "Languages",
     "addCustomSection": "Add custom section",
     "moveUpAria": "Move {label} up",
     "moveDownAria": "Move {label} down",

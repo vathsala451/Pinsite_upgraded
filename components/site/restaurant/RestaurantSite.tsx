@@ -3,6 +3,7 @@
 import * as React from "react";
 import type { SectionId, WebsiteConfig } from "@/lib/ai/schema";
 import type { PlaceDetails } from "@/lib/places/types";
+import type { SiteLocale } from "@/lib/site/languages";
 import { computeOpenNow, groupOpeningHours } from "@/lib/site/hours";
 import { buildWhatsAppUrl, normalizeWhatsAppNumber } from "@/lib/site/whatsapp";
 import { CATEGORY_THEMES, getFontPairClass } from "../themes";
@@ -35,6 +36,8 @@ export interface RestaurantSiteProps {
   activePage?: RestaurantPage;
   basePath?: string;
   previewQuery?: boolean;
+  siteLocale?: SiteLocale;
+  availableLocales?: SiteLocale[];
   sampleImageUrls?: string[];
   onNavigatePage?: (page: RestaurantPage) => void;
   onSelectSection?: (sectionId: SectionId) => void;
@@ -48,6 +51,8 @@ export function RestaurantSite({
   activePage = "home",
   basePath,
   previewQuery,
+  siteLocale = "en",
+  availableLocales = ["en"],
   sampleImageUrls,
   onNavigatePage,
   onSelectSection,
@@ -172,6 +177,7 @@ export function RestaurantSite({
 
   return (
     <div
+      data-site-lang={siteLocale}
       className={`min-h-screen flex flex-col ${fonts.body} pb-16 md:pb-0`}
       style={{ backgroundColor: themeSpec.bg, color: themeSpec.text }}
     >
@@ -179,6 +185,9 @@ export function RestaurantSite({
         businessName={businessName}
         visiblePages={visiblePages}
         activePage={resolvedPage}
+        siteSlug={siteSlug}
+        siteLocale={siteLocale}
+        availableLocales={availableLocales}
         basePath={basePath}
         previewQuery={previewQuery}
         onNavigatePage={onNavigatePage}

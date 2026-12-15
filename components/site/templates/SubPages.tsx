@@ -252,6 +252,7 @@ function ContactPage({ d }: { d: TemplateData }) {
                 businessName={d.name}
                 phone={d.phone}
                 telHref={d.telHref}
+                locale={d.siteLocale}
                 theme={{
                   surface: d.spec.palette.surface,
                   surfaceAlt: d.spec.palette.surfaceAlt,

@@ -31,6 +31,12 @@ interface GoogleMapCardProps {
   theme: MapCardTheme;
   heightClass?: string;
   className?: string;
+  labels?: {
+    openInMaps?: string;
+    directions?: string;
+    fallbackNotice?: string;
+    streetViewTitle?: string;
+  };
 }
 
 export function GoogleMapCard({
@@ -42,7 +48,13 @@ export function GoogleMapCard({
   theme,
   heightClass = "h-[280px] sm:h-[320px]",
   className = "",
+  labels,
 }: GoogleMapCardProps) {
+  const openInMapsLabel = labels?.openInMaps || "Open in Google Maps";
+  const directionsLabel = labels?.directions || "Directions";
+  const fallbackNoticeLabel =
+    labels?.fallbackNotice || "Interactive map preview is unavailable right now.";
+  const streetViewLabel = labels?.streetViewTitle || "Street View";
   const displayAddress =
     address || place.formattedAddress || place.shortFormattedAddress || "";
   const embedUrl = buildMapsEmbedUrl(place, embedKeyOverride);
@@ -111,8 +123,7 @@ export function GoogleMapCard({
               className="inline-flex items-center gap-1 font-semibold underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current rounded"
               style={{ color: theme.text }}
             >
-              <span>Open in Google Maps</span>
-              <ExternalLink className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+              <span>{openInMapsLabel}</span>
             </a>
           </div>
         </div>
@@ -155,7 +166,7 @@ export function GoogleMapCard({
               </div>
             </div>
             <p className="text-xs leading-relaxed" style={{ color: theme.muted }}>
-              Interactive map preview is unavailable here. Open Google Maps to view the exact pin and route.
+              {fallbackNoticeLabel}
             </p>
           </div>
 
@@ -173,7 +184,7 @@ export function GoogleMapCard({
                 }}
               >
                 <ExternalLink className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-                <span>Open in Google Maps</span>
+                <span>{openInMapsLabel}</span>
               </a>
               <a
                 href={directionsUrl}
@@ -187,7 +198,7 @@ export function GoogleMapCard({
                 }}
               >
                 <Navigation className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-                <span>Directions</span>
+                <span>{directionsLabel}</span>
               </a>
             </div>
             <p className="text-[11px]" style={{ color: theme.muted }}>
@@ -226,7 +237,7 @@ export function GoogleMapCard({
               color: theme.muted,
             }}
           >
-            <span>Street View © Google</span>
+            <span>{streetViewLabel} © Google</span>
             <a
               href={openInMapsUrl}
               target="_blank"

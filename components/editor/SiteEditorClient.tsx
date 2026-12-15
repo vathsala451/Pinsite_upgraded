@@ -38,6 +38,8 @@ import {
 } from "@/components/editor/CreateCustomSectionModal";
 import { Input } from "@/components/ui/Input";
 import { SectionTextFields } from "@/components/editor/SectionTextFields";
+import { SiteLanguagesPanel } from "@/components/editor/SiteLanguagesPanel";
+import type { SiteLocale } from "@/lib/site/languages";
 import { Tabs } from "@/components/ui/Tabs";
 import {
   isCustomSectionId,
@@ -137,8 +139,11 @@ export function SiteEditorClient({
   );
   const [viewport, setViewport] = React.useState<ViewportMode>("desktop");
   const [leftTab, setLeftTab] = React.useState<
-    "sections" | "templates" | "style" | "photos"
+    "sections" | "templates" | "style" | "photos" | "languages"
   >("sections");
+  const [previewLocale, setPreviewLocale] = React.useState<SiteLocale>("en");
+  const previewLocaleRef = React.useRef<SiteLocale>(previewLocale);
+  previewLocaleRef.current = previewLocale;
   const [previewTemplate, setPreviewTemplate] = React.useState<
     TemplateId | "classic" | null
   >(null);
@@ -181,6 +186,13 @@ export function SiteEditorClient({
     );
   }, [displayConfig]);
 
+  React.useEffect(() => {
+    iframeRef.current?.contentWindow?.postMessage(
+      { type: "PINSITE_PREVIEW_LOCALE", locale: previewLocale },
+      window.location.origin
+    );
+  }, [previewLocale]);
+
   // Listen to iframe ready, page navigation, section click, and upload requests
   React.useEffect(() => {
     function handleIframeMessage(event: MessageEvent) {
@@ -192,6 +204,10 @@ export function SiteEditorClient({
       if (data.type === "PINSITE_PREVIEW_READY") {
         iframeRef.current?.contentWindow?.postMessage(
           { type: "PINSITE_CONFIG_UPDATE", config: configRef.current },
+          window.location.origin
+        );
+        iframeRef.current?.contentWindow?.postMessage(
+          { type: "PINSITE_PREVIEW_LOCALE", locale: previewLocaleRef.current },
           window.location.origin
         );
       } else if (data.type === "PINSITE_PAGE_CHANGE" && data.page) {
@@ -629,6 +645,7 @@ export function SiteEditorClient({
           { id: "templates", label: t("tabTemplates") },
           { id: "style", label: t("tabStyle") },
           { id: "photos", label: t("tabPhotos") },
+          { id: "languages", label: t("tabLanguages") },
         ]}
       />
 
@@ -1221,6 +1238,17 @@ export function SiteEditorClient({
               </div>
             )}
           </div>
+        )}
+
+        {leftTab === "languages" && (
+          <SiteLanguagesPanel
+            siteId={siteId}
+            siteSlug={initialSlug}
+            config={config}
+            previewLocale={previewLocale}
+            onPreviewLocaleChange={setPreviewLocale}
+            updateConfig={updateConfig}
+          />
         )}
       </div>
     </div>

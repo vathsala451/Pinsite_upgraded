@@ -44,7 +44,7 @@ export const users = pgTable("users", {
 export const usageEvents = pgTable("usage_events", {
   id: text("id").primaryKey(),
   userId: text("user_id").notNull(),
-  kind: text("kind", { enum: ["generation"] }).notNull(),
+  kind: text("kind", { enum: ["generation", "translation"] }).notNull(),
   createdAt: bigint("created_at", { mode: "number" }).notNull(),
 });
 

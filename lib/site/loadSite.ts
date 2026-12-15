@@ -7,6 +7,12 @@ import { getEnvStatus } from "@/lib/env";
 import { PLACE_CACHE_TTL_MS } from "@/lib/places/config";
 import { getPlaceDetails } from "@/lib/places/details";
 import type { PlaceDetails } from "@/lib/places/types";
+import {
+  getVisibleSiteLocales,
+  resolveLocalizedWebsiteConfig,
+  SITE_LOCALE_META,
+  type SiteLocale,
+} from "@/lib/site/languages";
 
 export async function loadSiteBySlug(slug: string, allowDraft: boolean) {
   getEnvStatus();
@@ -45,17 +51,39 @@ export function buildSiteMetadata(
   slug: string,
   place: PlaceDetails,
   config: WebsiteConfig,
-  pageSuffix?: string
+  pageSuffix?: string,
+  siteLocale: SiteLocale = "en",
+  subpageSlug?: string,
+  includeUnreviewed = false
 ): Metadata {
-  const baseTitle = config.seo.title || place.displayName?.text || slug;
+  const localized = resolveLocalizedWebsiteConfig(config, siteLocale);
+  const baseTitle = localized.seo.title || place.displayName?.text || slug;
   const title = pageSuffix ? `${pageSuffix} — ${baseTitle}` : baseTitle;
-  const description = config.seo.description;
+  const description = localized.seo.description;
   const env = getEnvStatus();
-  const canonical = `${env.appUrl.replace(/\/+$/, "")}/s/${slug}`;
+  const baseAppUrl = env.appUrl.replace(/\/+$/, "");
+
+  const buildUrlForLocale = (loc: SiteLocale) => {
+    const locPrefix = loc === "en" ? `/s/${slug}` : `/s/${slug}/${loc}`;
+    const pagePart =
+      subpageSlug && subpageSlug !== "home" ? `/${subpageSlug}` : "";
+    return `${baseAppUrl}${locPrefix}${pagePart}`;
+  };
+
+  const canonical = buildUrlForLocale(siteLocale);
+  const visibleLocales = getVisibleSiteLocales(config, includeUnreviewed);
+  const languages: Record<string, string> = {};
+  for (const loc of visibleLocales) {
+    languages[SITE_LOCALE_META[loc].hreflang] = buildUrlForLocale(loc);
+  }
 
   return {
     title,
     description,
+    alternates: {
+      canonical,
+      languages,
+    },
     openGraph: {
       title,
       description,
@@ -68,16 +96,21 @@ export function buildSiteMetadata(
 export function buildLocalBusinessJsonLd(
   slug: string,
   place: PlaceDetails,
-  config: WebsiteConfig
+  config: WebsiteConfig,
+  siteLocale: SiteLocale = "en"
 ): Record<string, unknown> {
+  const localized = resolveLocalizedWebsiteConfig(config, siteLocale);
   const env = getEnvStatus();
-  const url = `${env.appUrl.replace(/\/+$/, "")}/s/${slug}`;
+  const url =
+    siteLocale === "en"
+      ? `${env.appUrl.replace(/\/+$/, "")}/s/${slug}`
+      : `${env.appUrl.replace(/\/+$/, "")}/s/${slug}/${siteLocale}`;
 
   const jsonLd: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "LocalBusiness",
     name: place.displayName?.text || config.seo.title,
-    description: config.seo.description,
+    description: localized.seo.description,
     url,
   };
 
