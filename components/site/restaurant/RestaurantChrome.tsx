@@ -5,16 +5,17 @@ import Link from "next/link";
 import { Menu, MessageCircle, Navigation, Phone, Utensils, X } from "lucide-react";
 import type { GroupedHoursRow } from "@/lib/site/hours";
 import type { SiteLocale } from "@/lib/site/languages";
+import { getSiteStrings, type SiteStringTable } from "@/lib/site/strings";
 import { SiteLanguageSwitcher } from "../SiteLanguageSwitcher";
 import {
   buildPageHref,
-  RESTAURANT_PAGE_LABELS,
   type RestaurantPage,
 } from "./types";
 
 interface NavItemProps {
   page: RestaurantPage;
   active: boolean;
+  strings: SiteStringTable;
   basePath?: string;
   previewQuery?: boolean;
   onNavigatePage?: (page: RestaurantPage) => void;
@@ -25,13 +26,14 @@ interface NavItemProps {
 function RestaurantNavItem({
   page,
   active,
+  strings,
   basePath,
   previewQuery,
   onNavigatePage,
   className,
   onClickDone,
 }: NavItemProps) {
-  const label = RESTAURANT_PAGE_LABELS[page];
+  const label = strings.nav[page];
 
   if (onNavigatePage || !basePath) {
     return (
@@ -72,7 +74,9 @@ interface RestaurantHeaderProps {
   previewQuery?: boolean;
   onNavigatePage?: (page: RestaurantPage) => void;
   telHref: string | null;
+  whatsappHref?: string | null;
   directionsUrl: string;
+  strings?: SiteStringTable;
   accent: string;
   accentText: string;
   fontHeading: string;
@@ -89,14 +93,17 @@ export function RestaurantHeader({
   previewQuery,
   onNavigatePage,
   telHref,
+  whatsappHref,
   directionsUrl,
+  strings: stringsProp,
   accent,
   accentText,
   fontHeading,
 }: RestaurantHeaderProps) {
   const [menuOpen, setMenuOpen] = React.useState(false);
+  const strings = stringsProp ?? getSiteStrings(siteLocale);
 
-  const primaryLabel = telHref ? "Call to order" : "Get directions";
+  const primaryLabel = telHref ? strings.actions.callNow : strings.actions.directions;
   const primaryHref = telHref || directionsUrl;
   const primaryExternal = !telHref;
 
@@ -148,6 +155,7 @@ export function RestaurantHeader({
                 key={page}
                 page={page}
                 active={active}
+                strings={strings}
                 basePath={basePath}
                 previewQuery={previewQuery}
                 onNavigatePage={onNavigatePage}
@@ -174,6 +182,18 @@ export function RestaurantHeader({
             accentColor={accent}
             onAccentColor={accentText}
           />
+          {whatsappHref && (
+            <a
+              href={whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={strings.actions.chatOnWhatsapp}
+              className="px-3 py-2 rounded-lg text-xs lg:text-sm font-semibold border border-white/25 text-white hover:bg-white/10 whitespace-nowrap inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            >
+              <MessageCircle className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <span>{strings.actions.whatsappLabel}</span>
+            </a>
+          )}
           <a
             href={primaryHref}
             target={primaryExternal ? "_blank" : undefined}
@@ -218,6 +238,7 @@ export function RestaurantHeader({
                   key={page}
                   page={page}
                   active={active}
+                  strings={strings}
                   basePath={basePath}
                   previewQuery={previewQuery}
                   onNavigatePage={onNavigatePage}
@@ -270,6 +291,7 @@ interface RestaurantMobileBottomBarProps {
   telHref: string | null;
   whatsappHref?: string | null;
   directionsUrl: string;
+  strings?: SiteStringTable;
   accent: string;
   accentText: string;
 }
@@ -278,9 +300,11 @@ export function RestaurantMobileBottomBar({
   telHref,
   whatsappHref,
   directionsUrl,
+  strings: stringsProp,
   accent,
   accentText,
 }: RestaurantMobileBottomBarProps) {
+  const strings = stringsProp ?? getSiteStrings("en");
   const cols =
     telHref && whatsappHref
       ? "grid-cols-3"
@@ -303,7 +327,7 @@ export function RestaurantMobileBottomBar({
             style={{ backgroundColor: "#F8F1E7", color: "#1E1410" }}
           >
             <Phone className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-            <span>Call Us</span>
+            <span>{strings.actions.call}</span>
           </a>
         )}
         {whatsappHref && (
@@ -311,11 +335,11 @@ export function RestaurantMobileBottomBar({
             href={whatsappHref}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Chat on WhatsApp"
+            aria-label={strings.actions.chatOnWhatsapp}
             className="py-2.5 px-3 rounded-lg text-sm font-semibold border border-white/20 text-white inline-flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
             <MessageCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-            <span>WhatsApp</span>
+            <span>{strings.actions.whatsappLabel}</span>
           </a>
         )}
         <a
@@ -326,7 +350,7 @@ export function RestaurantMobileBottomBar({
           style={{ backgroundColor: accent, color: accentText }}
         >
           <Navigation className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-          <span>Directions</span>
+          <span>{strings.actions.directions}</span>
         </a>
       </div>
     </div>
@@ -342,6 +366,7 @@ interface RestaurantFooterProps {
   websiteUri?: string;
   directionsUrl: string;
   groupedHours: GroupedHoursRow[];
+  strings?: SiteStringTable;
   accent: string;
   accentText: string;
   fontHeading: string;
@@ -357,11 +382,13 @@ export function RestaurantFooter({
   websiteUri,
   directionsUrl,
   groupedHours,
+  strings: stringsProp,
   accent,
   accentText,
   fontHeading,
   ctaMode = "none",
 }: RestaurantFooterProps) {
+  const strings = stringsProp ?? getSiteStrings("en");
   return (
     <div style={{ backgroundColor: "#1E1410", color: "#FFFFFF" }}>
       {ctaMode !== "none" && (
@@ -403,7 +430,7 @@ export function RestaurantFooter({
                   style={{ backgroundColor: accent, color: accentText }}
                 >
                   <Navigation className="w-4 h-4" strokeWidth={1.5} />
-                  <span>Get directions</span>
+                  <span>{strings.actions.directions}</span>
                 </a>
               )}
             </div>

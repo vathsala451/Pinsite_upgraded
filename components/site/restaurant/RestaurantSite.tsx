@@ -4,6 +4,7 @@ import * as React from "react";
 import type { SectionId, WebsiteConfig } from "@/lib/ai/schema";
 import type { PlaceDetails } from "@/lib/places/types";
 import type { SiteLocale } from "@/lib/site/languages";
+import { getSiteStrings } from "@/lib/site/strings";
 import { computeOpenNow, groupOpeningHours } from "@/lib/site/hours";
 import { buildWhatsAppUrl, normalizeWhatsAppNumber } from "@/lib/site/whatsapp";
 import { CATEGORY_THEMES, getFontPairClass } from "../themes";
@@ -135,6 +136,7 @@ export function RestaurantSite({
     galleryItems.length,
     realReviews.length
   );
+  const strings = getSiteStrings(siteLocale, config.template);
 
   const resolvedPage: RestaurantPage = visiblePages.includes(activePage)
     ? activePage
@@ -147,6 +149,8 @@ export function RestaurantSite({
   const sharedProps = {
     place,
     config,
+    strings,
+    siteLocale,
     siteSlug,
     businessName,
     address,
@@ -192,7 +196,9 @@ export function RestaurantSite({
         previewQuery={previewQuery}
         onNavigatePage={onNavigatePage}
         telHref={telHref}
+        whatsappHref={whatsappHref}
         directionsUrl={directionsUrl}
+        strings={strings}
         accent={accent}
         accentText={accentText}
         fontHeading={fonts.heading}
@@ -216,6 +222,7 @@ export function RestaurantSite({
         websiteUri={websiteUri}
         directionsUrl={directionsUrl}
         groupedHours={groupedHours}
+        strings={strings}
         accent={accent}
         accentText={accentText}
         fontHeading={fonts.heading}
@@ -232,6 +239,7 @@ export function RestaurantSite({
         telHref={telHref}
         whatsappHref={whatsappHref}
         directionsUrl={directionsUrl}
+        strings={strings}
         accent={accent}
         accentText={accentText}
       />

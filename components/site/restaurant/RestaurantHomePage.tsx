@@ -7,6 +7,7 @@ import {
   ArrowRight,
   Clock,
   MapPin,
+  MessageCircle,
   Navigation,
   Phone,
   ShoppingBag,
@@ -15,6 +16,7 @@ import {
   Utensils,
 } from "lucide-react";
 import type { SectionId, WebsiteConfig } from "@/lib/ai/schema";
+import { getSiteStrings, type SiteStringTable } from "@/lib/site/strings";
 import { CustomSectionBlock } from "../CustomSectionBlock";
 import { GoogleMapCard } from "../GoogleMapCard";
 import type { GroupedHoursRow } from "@/lib/site/hours";
@@ -29,10 +31,12 @@ import {
 interface RestaurantHomePageProps {
   place: PlaceDetails;
   config: WebsiteConfig;
+  strings?: SiteStringTable;
   businessName: string;
   address: string;
   phone: string;
   telHref: string | null;
+  whatsappHref?: string | null;
   directionsUrl: string;
   openNow: boolean | null;
   groupedHours: GroupedHoursRow[];
@@ -63,10 +67,12 @@ function getHighlightIcon(label: string) {
 export function RestaurantHomePage({
   place,
   config,
+  strings: stringsProp,
   businessName,
   address,
   phone,
   telHref,
+  whatsappHref,
   directionsUrl,
   openNow,
   groupedHours,
@@ -81,6 +87,7 @@ export function RestaurantHomePage({
   onNavigatePage,
   onSelectSection,
 }: RestaurantHomePageProps) {
+  const strings = stringsProp ?? getSiteStrings("en");
   const hidden = new Set(config.hiddenSections);
   const hasMenu = config.services.length > 0;
   const customMap = new Map<string, NonNullable<typeof config.customSections>[number]>(
@@ -119,7 +126,7 @@ export function RestaurantHomePage({
     infoItems.push({
       key: "hours",
       icon: <Clock className="w-5 h-5 shrink-0" style={{ color: labelAccent }} strokeWidth={1.5} />,
-      title: openNow === null ? "Hours" : openNow ? "Open now" : "Closed now",
+      title: openNow === null ? strings.headings.hours : openNow ? strings.status.openNow : strings.status.closedNow,
       detail: groupedHours[0] ? `${groupedHours[0].days}: ${groupedHours[0].hours}` : undefined,
       isOpen: openNow === true,
     });
@@ -129,10 +136,10 @@ export function RestaurantHomePage({
     infoItems.push({
       key: "rating",
       icon: <Star className="w-5 h-5 shrink-0" style={{ color: labelAccent }} strokeWidth={1.5} />,
-      title: `${place.rating.toFixed(1)} stars`,
+      title: `${place.rating.toFixed(1)}`,
       detail: place.userRatingCount
-        ? `${place.userRatingCount.toLocaleString()} Google reviews`
-        : "Google rating",
+        ? `${place.userRatingCount.toLocaleString()} ${strings.status.reviewsCount}`
+        : strings.status.googleRating,
     });
   }
 
@@ -140,7 +147,7 @@ export function RestaurantHomePage({
     infoItems.push({
       key: "phone",
       icon: <Phone className="w-5 h-5 shrink-0" style={{ color: labelAccent }} strokeWidth={1.5} />,
-      title: "Call Us",
+      title: strings.actions.callNow,
       detail: phone,
       href: telHref,
     });
@@ -150,7 +157,7 @@ export function RestaurantHomePage({
     infoItems.push({
       key: "location",
       icon: <MapPin className="w-5 h-5 shrink-0" style={{ color: labelAccent }} strokeWidth={1.5} />,
-      title: "Location",
+      title: strings.headings.location,
       detail: shortAddress,
       href: directionsUrl,
     });
@@ -259,7 +266,7 @@ export function RestaurantHomePage({
                 <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-2">
                   {hasMenu ? (
                     renderMenuNavAction(
-                      "View menu",
+                      strings.actions.viewMenu,
                       "px-7 py-3.5 rounded-lg text-sm font-semibold inline-flex items-center justify-center gap-2 transition-opacity hover:opacity-90",
                       { backgroundColor: accent, color: accentText }
                     )
@@ -302,7 +309,20 @@ export function RestaurantHomePage({
                       className="px-7 py-3.5 rounded-lg text-sm font-semibold border border-white/70 text-white hover:bg-white/10 transition-colors inline-flex items-center justify-center gap-2"
                     >
                       <Navigation className="w-4 h-4" strokeWidth={1.5} />
-                      <span>Get directions</span>
+                      <span>{strings.actions.directions}</span>
+                    </a>
+                  )}
+                  {whatsappHref && (
+                    <a
+                      href={whatsappHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={strings.actions.chatOnWhatsapp}
+                      onClick={(e) => e.stopPropagation()}
+                      className="px-7 py-3.5 rounded-lg text-sm font-semibold border border-white/70 text-white hover:bg-white/10 transition-colors inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                    >
+                      <MessageCircle className="w-4 h-4" strokeWidth={1.5} />
+                      <span>{strings.actions.whatsappLabel}</span>
                     </a>
                   )}
                 </div>
