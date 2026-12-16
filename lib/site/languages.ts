@@ -4,6 +4,7 @@ import type {
   SiteTranslation,
   WebsiteConfig,
 } from "../ai/schema.ts";
+import type { PlaceDetails } from "../places/types.ts";
 
 export const SITE_DEFAULT_LOCALE = "en" as const;
 export const SITE_ADDITIONAL_LOCALES = ["kn", "hi", "ta", "te", "de", "fr"] as const;
@@ -257,6 +258,59 @@ export function resolveLocalizedWebsiteConfig(
                 }
               : {}),
           },
+        }
+      : {}),
+  };
+}
+
+export function resolveLocalizedPlace(
+  place: PlaceDetails,
+  config: WebsiteConfig,
+  lang: SiteLocale | string | undefined
+): PlaceDetails {
+  if (!lang || lang === SITE_DEFAULT_LOCALE || !isSiteAdditionalLocale(lang)) {
+    return place;
+  }
+  const t = config.translations?.[lang];
+  if (!t) return place;
+
+  return {
+    ...place,
+    ...(t.businessName?.trim()
+      ? {
+          displayName: {
+            ...(place.displayName ?? {}),
+            text: t.businessName.trim(),
+          },
+        }
+      : {}),
+    ...(t.categoryLabel?.trim()
+      ? {
+          primaryTypeDisplayName: {
+            ...(place.primaryTypeDisplayName ?? {}),
+            text: t.categoryLabel.trim(),
+          },
+        }
+      : {}),
+    ...(t.formattedAddress?.trim()
+      ? { formattedAddress: t.formattedAddress.trim() }
+      : {}),
+    ...(t.shortAddress?.trim()
+      ? { shortFormattedAddress: t.shortAddress.trim() }
+      : {}),
+    ...(Array.isArray(t.reviews) && Array.isArray(place.reviews)
+      ? {
+          reviews: place.reviews.map((r, idx) => {
+            const tr = t.reviews?.[idx]?.trim();
+            if (!tr) return r;
+            return {
+              ...r,
+              ...(r.text ? { text: { ...r.text, text: tr } } : {}),
+              ...(r.originalText
+                ? { originalText: { ...r.originalText, text: tr } }
+                : {}),
+            };
+          }),
         }
       : {}),
   };

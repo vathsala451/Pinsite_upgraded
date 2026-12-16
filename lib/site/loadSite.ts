@@ -21,9 +21,12 @@ const inflightTranslations = new Map<string, Promise<WebsiteConfig>>();
 export async function ensureSiteLocaleTranslation(
   siteId: string,
   config: WebsiteConfig,
-  lang: SiteAdditionalLocale
+  lang: SiteAdditionalLocale,
+  place?: PlaceDetails
 ): Promise<WebsiteConfig> {
-  if (config.translations?.[lang]) {
+  const existingEntry = config.translations?.[lang];
+  const needsPlaceFields = Boolean(place && !existingEntry?.businessName);
+  if (existingEntry && !needsPlaceFields) {
     return config;
   }
   const env = getEnvStatus();
@@ -41,6 +44,7 @@ export async function ensureSiteLocaleTranslation(
     try {
       const { translation } = await translateWebsiteOwnerContent({
         config,
+        place,
         targetLocale: lang,
         siteId,
       });

@@ -9,6 +9,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import {
   isLanguagePublishable,
   isSiteAdditionalLocale,
+  resolveLocalizedPlace,
   resolveLocalizedWebsiteConfig,
   SITE_LOCALES,
 } from "@/lib/site/languages";
@@ -95,14 +96,20 @@ export default async function PublishedLocalizedSiteSubPage({
   const configWithTranslation = await ensureSiteLocaleTranslation(
     data.site.id,
     data.config,
-    page
+    page,
+    data.place
   );
   const localizedConfig = resolveLocalizedWebsiteConfig(
     configWithTranslation,
     page
   );
+  const localizedPlace = resolveLocalizedPlace(
+    data.place,
+    configWithTranslation,
+    page
+  );
   const availableLocales = [...SITE_LOCALES];
-  const jsonLd = buildLocalBusinessJsonLd(slug, data.place, localizedConfig, page);
+  const jsonLd = buildLocalBusinessJsonLd(slug, localizedPlace, localizedConfig, page);
 
   return (
     <>
@@ -119,7 +126,7 @@ export default async function PublishedLocalizedSiteSubPage({
         </div>
       )}
       <SiteRenderer
-        place={data.place}
+        place={localizedPlace}
         config={localizedConfig}
         siteSlug={slug}
         activePage={parsedPage}

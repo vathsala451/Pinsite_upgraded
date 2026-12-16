@@ -13,6 +13,7 @@ import {
   SITE_LOCALE_META,
   type SiteAdditionalLocale,
 } from "../site/languages.ts";
+import type { PlaceDetails } from "../places/types.ts";
 import { getSiteStrings } from "../site/strings.ts";
 
 export class AiTranslationError extends Error {
@@ -35,10 +36,24 @@ export class AiTranslationError extends Error {
  * Never includes Google-sourced business names, addresses, reviews, ratings,
  * photo attributions, or dish/brand names (service.name).
  */
-export function buildTranslationSourcePayload(config: WebsiteConfig) {
+export function buildTranslationSourcePayload(
+  config: WebsiteConfig,
+  place?: PlaceDetails
+) {
   return {
     seoTitle: config.seo.title,
     seoDescription: config.seo.description,
+    ...(place
+      ? {
+          businessName: place.displayName?.text ?? "",
+          categoryLabel: place.primaryTypeDisplayName?.text ?? "",
+          formattedAddress: place.formattedAddress ?? "",
+          shortAddress: place.shortFormattedAddress ?? "",
+          reviews: (place.reviews ?? []).map(
+            (r) => r.text?.text || r.originalText?.text || ""
+          ),
+        }
+      : {}),
     heroHeadline: config.hero.headline,
     heroSubheadline: config.hero.subheadline,
     heroPrimaryCtaLabel: config.hero.primaryCta.label,
@@ -48,8 +63,8 @@ export function buildTranslationSourcePayload(config: WebsiteConfig) {
       label: h.label,
       ...(h.description ? { description: h.description } : {}),
     })),
-    // Dish and brand names stay as the owner typed them; translate descriptions only
     services: config.services.map((s) => ({
+      ...(place ? { name: s.name } : {}),
       description: s.description ?? "",
     })),
     copy: config.copy ?? {},
@@ -78,11 +93,12 @@ export function buildTranslationSourcePayload(config: WebsiteConfig) {
 
 export async function translateWebsiteOwnerContent(params: {
   config: WebsiteConfig;
+  place?: PlaceDetails;
   targetLocale: SiteAdditionalLocale;
   siteId?: string;
   userId?: string;
 }): Promise<{ translation: SiteTranslation; provider: string }> {
-  const { config, targetLocale, siteId, userId } = params;
+  const { config, place, targetLocale, siteId, userId } = params;
   const ai = createAiClient();
   if (!ai) {
     throw new AiTranslationError(
@@ -93,14 +109,14 @@ export async function translateWebsiteOwnerContent(params: {
   }
   const { client, model, provider } = ai;
   const meta = SITE_LOCALE_META[targetLocale];
-  const sourcePayload = buildTranslationSourcePayload(config);
+  const sourcePayload = buildTranslationSourcePayload(config, place);
 
   const system = `You are a professional website localization translator for local small businesses.
-Translate the JSON fields from English into ${meta.english} (${meta.native}, script/locale "${targetLocale}").
+Translate ALL JSON string values from English into ${meta.english} (${meta.native}, script/locale "${targetLocale}").
 STRICT RULES:
 1. Return ONLY valid JSON matching the exact input structure.
-2. Keep brand names, proper nouns, URLs, and placeholders unchanged.
-3. Preserve array lengths, object keys, and customSections[].id values verbatim.
+2. Translate every text field including businessName (transliterate/translate naturally into ${meta.native}), categoryLabel, formattedAddress, shortAddress, highlights (translate short tags like Dine-in/Takeout/Delivery too), services names & descriptions, and customer reviews.
+3. Preserve URLs, phone numbers, numbers, array lengths, object keys, and customSections[].id values.
 4. Keep translations natural, clear, and concise so buttons and headings fit mobile screens.
 5. Never invent facts, prices, awards, or claims not present in the source.`;
 
@@ -150,6 +166,29 @@ STRICT RULES:
     ...(typeof parsedRaw.seoDescription === "string"
       ? { seoDescription: parsedRaw.seoDescription.slice(0, 320) }
       : {}),
+    ...(typeof parsedRaw.businessName === "string" && parsedRaw.businessName.trim()
+      ? { businessName: parsedRaw.businessName.trim().slice(0, 160) }
+      : {}),
+    ...(typeof parsedRaw.categoryLabel === "string" && parsedRaw.categoryLabel.trim()
+      ? { categoryLabel: parsedRaw.categoryLabel.trim().slice(0, 120) }
+      : {}),
+    ...(typeof parsedRaw.formattedAddress === "string" && parsedRaw.formattedAddress.trim()
+      ? { formattedAddress: parsedRaw.formattedAddress.trim().slice(0, 300) }
+      : {}),
+    ...(typeof parsedRaw.shortAddress === "string" && parsedRaw.shortAddress.trim()
+      ? { shortAddress: parsedRaw.shortAddress.trim().slice(0, 240) }
+      : {}),
+    ...(Array.isArray(parsedRaw.reviews) && place?.reviews
+      ? {
+          reviews: place.reviews.map((orig, idx) => {
+            const rawRev = (parsedRaw.reviews as unknown[])[idx];
+            const fallback = orig.text?.text || orig.originalText?.text || "";
+            return typeof rawRev === "string" && rawRev.trim()
+              ? rawRev.trim().slice(0, 2000)
+              : fallback.slice(0, 2000);
+          }),
+        }
+      : {}),
     ...(typeof parsedRaw.heroHeadline === "string"
       ? { heroHeadline: parsedRaw.heroHeadline.slice(0, 160) }
       : {}),
@@ -188,6 +227,9 @@ STRICT RULES:
           services: config.services.map((orig, idx) => {
             const item = (parsedRaw.services as Array<Record<string, unknown>>)[idx];
             return {
+              ...(typeof item?.name === "string" && item.name.trim()
+                ? { name: item.name.trim().slice(0, 120) }
+                : {}),
               ...(typeof item?.description === "string" && item.description.trim()
                 ? { description: item.description.trim().slice(0, 320) }
                 : orig.description

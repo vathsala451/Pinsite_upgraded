@@ -16,7 +16,8 @@ import {
   recordTranslation,
 } from "@/lib/auth/limits";
 import { db } from "@/lib/db";
-import { sites } from "@/lib/db/schema";
+import { places, sites } from "@/lib/db/schema";
+import type { PlaceDetails } from "@/lib/places/types";
 
 export const dynamic = "force-dynamic";
 
@@ -60,10 +61,17 @@ export async function POST(
   }
 
   const config = site.config as WebsiteConfig;
+  const placeRows = await db
+    .select()
+    .from(places)
+    .where(eq(places.placeId, site.placeId))
+    .limit(1);
+  const place = placeRows[0]?.rawDetails as PlaceDetails | undefined;
 
   try {
     const { translation } = await translateWebsiteOwnerContent({
       config,
+      place,
       targetLocale: parsed.data.targetLocale,
       siteId: site.id,
       userId: auth.user.id,
