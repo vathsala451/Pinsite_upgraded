@@ -5,6 +5,7 @@ import { getOwnedSite, requireApiUser, siteNotFound } from "@/lib/auth/guards";
 import { db } from "@/lib/db";
 import { enquiries, places, sites } from "@/lib/db/schema";
 import type { PlaceDetails } from "@/lib/places/types";
+import { invalidateSiteCache } from "@/lib/site/loadSite";
 
 export async function GET(
   _request: Request,
@@ -111,6 +112,7 @@ export async function PATCH(
     .where(eq(sites.id, id));
 
   const updated = await db.select().from(sites).where(eq(sites.id, id)).limit(1);
+  invalidateSiteCache(existing.slug);
   return NextResponse.json({ ok: true, site: updated[0] });
 }
 
@@ -125,5 +127,6 @@ export async function DELETE(
   if (!owned) return siteNotFound();
   await db.delete(enquiries).where(eq(enquiries.siteId, id));
   await db.delete(sites).where(eq(sites.id, id));
+  invalidateSiteCache(owned.slug);
   return NextResponse.json({ ok: true });
 }

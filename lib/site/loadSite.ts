@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import type { WebsiteConfig } from "@/lib/ai/schema";
@@ -17,12 +18,34 @@ import {
 } from "@/lib/site/languages";
 
 const inflightTranslations = new Map<string, Promise<WebsiteConfig>>();
+const failedTranslationCooldown = new Map<string, number>();
+
+type LoadedSiteResult = {
+  site: typeof sites.$inferSelect;
+  place: PlaceDetails;
+  config: WebsiteConfig;
+};
+
+const siteMemoryCache = new Map<
+  string,
+  { data: LoadedSiteResult; expiresAt: number }
+>();
+const SITE_CACHE_TTL_MS = 30_000;
+
+export function invalidateSiteCache(slug?: string) {
+  if (slug) {
+    siteMemoryCache.delete(slug);
+  } else {
+    siteMemoryCache.clear();
+  }
+}
 
 export async function ensureSiteLocaleTranslation(
   siteId: string,
   config: WebsiteConfig,
   lang: SiteAdditionalLocale,
-  place?: PlaceDetails
+  place?: PlaceDetails,
+  slug?: string
 ): Promise<WebsiteConfig> {
   const existingEntry = config.translations?.[lang];
   const needsPlaceFields = Boolean(place && !existingEntry?.businessName);
@@ -35,6 +58,11 @@ export async function ensureSiteLocaleTranslation(
   }
 
   const key = `${siteId}:${lang}`;
+  const lastFail = failedTranslationCooldown.get(key);
+  if (lastFail && Date.now() - lastFail < 60_000) {
+    return config;
+  }
+
   const existing = inflightTranslations.get(key);
   if (existing) {
     return existing;
@@ -63,8 +91,11 @@ export async function ensureSiteLocaleTranslation(
         .update(sites)
         .set({ config: updatedConfig, updatedAt: Date.now() })
         .where(eq(sites.id, siteId));
+      failedTranslationCooldown.delete(key);
+      if (slug) siteMemoryCache.delete(slug);
       return updatedConfig;
     } catch (err) {
+      failedTranslationCooldown.set(key, Date.now());
       console.warn(
         `[Pinsite translate] Auto-translation failed for siteId=${siteId} lang=${lang}:`,
         err instanceof Error ? err.message : String(err)
@@ -79,24 +110,32 @@ export async function ensureSiteLocaleTranslation(
   return promise;
 }
 
-export async function loadSiteBySlug(slug: string, allowDraft: boolean) {
+export const loadSiteBySlug = cache(async function loadSiteBySlug(
+  slug: string,
+  allowDraft: boolean
+): Promise<LoadedSiteResult | null> {
   getEnvStatus();
+  const cached = siteMemoryCache.get(slug);
+  if (cached && cached.expiresAt > Date.now()) {
+    if (cached.data.site.status !== "published" && !allowDraft) return null;
+    return cached.data;
+  }
+
   await ensureDbReady();
   const rows = await db
-    .select()
+    .select({
+      site: sites,
+      placeRow: places,
+    })
     .from(sites)
+    .leftJoin(places, eq(places.placeId, sites.placeId))
     .where(eq(sites.slug, slug))
     .limit(1);
-  const site = rows[0];
-  if (!site) return null;
-  if (site.status !== "published" && !allowDraft) return null;
+  const row = rows[0];
+  if (!row?.site) return null;
 
-  const placeRows = await db
-    .select()
-    .from(places)
-    .where(eq(places.placeId, site.placeId))
-    .limit(1);
-  const placeRow = placeRows[0];
+  const site = row.site;
+  const placeRow = row.placeRow;
   const place = (placeRow?.rawDetails ?? { id: site.placeId }) as PlaceDetails;
 
   if (placeRow && Date.now() - placeRow.fetchedAt > PLACE_CACHE_TTL_MS) {
@@ -105,12 +144,19 @@ export async function loadSiteBySlug(slug: string, allowDraft: boolean) {
     });
   }
 
-  return {
+  const result: LoadedSiteResult = {
     site,
     place,
     config: site.config as WebsiteConfig,
   };
-}
+  siteMemoryCache.set(slug, {
+    data: result,
+    expiresAt: Date.now() + SITE_CACHE_TTL_MS,
+  });
+
+  if (site.status !== "published" && !allowDraft) return null;
+  return result;
+});
 
 export function buildSiteMetadata(
   slug: string,

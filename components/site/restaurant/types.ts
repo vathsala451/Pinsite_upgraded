@@ -105,7 +105,14 @@ export function getVisibleRestaurantPages(
 export function parseRestaurantPage(raw?: string): RestaurantPage | null {
   if (!raw) return "home";
   const norm = raw.toLowerCase();
-  if (norm === "rooms" || norm === "treatments" || norm === "services") {
+  if (
+    norm === "rooms" ||
+    norm === "treatments" ||
+    norm === "services" ||
+    norm === "programs" ||
+    norm === "collection" ||
+    norm === "practice-areas"
+  ) {
     return "menu";
   }
   if (

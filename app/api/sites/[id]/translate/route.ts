@@ -18,6 +18,7 @@ import {
 import { db } from "@/lib/db";
 import { places, sites } from "@/lib/db/schema";
 import type { PlaceDetails } from "@/lib/places/types";
+import { invalidateSiteCache } from "@/lib/site/loadSite";
 
 export const dynamic = "force-dynamic";
 
@@ -95,6 +96,8 @@ export async function POST(
         updatedAt: Date.now(),
       })
       .where(and(eq(sites.id, id), eq(sites.userId, auth.user.id)));
+
+    invalidateSiteCache(site.slug);
 
     return NextResponse.json({
       ok: true,

@@ -102,7 +102,8 @@ export default async function PublishedSiteSegmentPage({
       data.site.id,
       data.config,
       page,
-      data.place
+      data.place,
+      slug
     );
     const localizedConfig = resolveLocalizedWebsiteConfig(
       configWithTranslation,
