@@ -339,7 +339,7 @@ export function CategoryMultiPageSite({
     infoItems.push({
       key: "hours",
       icon: <Clock className="w-5 h-5 shrink-0" style={{ color: accent }} strokeWidth={1.5} />,
-      title: openNow === null ? "Hours" : openNow ? "Open now" : "Closed now",
+      title: openNow === null ? strings.headings.hours : openNow ? strings.status.openNow : strings.status.closedNow,
       detail: groupedHours[0] ? `${groupedHours[0].days}: ${groupedHours[0].hours}` : undefined,
     });
   }
@@ -347,17 +347,20 @@ export function CategoryMultiPageSite({
     infoItems.push({
       key: "rating",
       icon: <Star className="w-5 h-5 shrink-0" style={{ color: accent }} strokeWidth={1.5} />,
-      title: `${place.rating.toFixed(1)} stars`,
+      title: `${place.rating.toFixed(1)} ★`,
       detail: place.userRatingCount
-        ? `${place.userRatingCount.toLocaleString()} Google reviews`
-        : "Google rating",
+        ? strings.status.reviewsCount.replace(
+            "{count}",
+            place.userRatingCount.toLocaleString()
+          )
+        : strings.status.googleRating,
     });
   }
   if (phone && telHref) {
     infoItems.push({
       key: "phone",
       icon: <Phone className="w-5 h-5 shrink-0" style={{ color: accent }} strokeWidth={1.5} />,
-      title: "Call Us",
+      title: strings.actions.callNow,
       detail: phone,
       href: telHref,
     });
@@ -366,7 +369,7 @@ export function CategoryMultiPageSite({
     infoItems.push({
       key: "location",
       icon: <MapPin className="w-5 h-5 shrink-0" style={{ color: accent }} strokeWidth={1.5} />,
-      title: "Location",
+      title: strings.headings.location,
       detail: shortAddress,
       href: directionsUrl,
     });
@@ -624,8 +627,8 @@ export function CategoryMultiPageSite({
                         <span>
                           {place.rating.toFixed(1)}
                           {place.userRatingCount
-                            ? ` (${place.userRatingCount.toLocaleString()} Google reviews)`
-                            : " on Google"}
+                            ? ` ${strings.status.reviewsCount.replace("{count}", place.userRatingCount.toLocaleString())}`
+                            : ` ${strings.status.googleRating}`}
                         </span>
                       </span>
                     )}
@@ -646,7 +649,7 @@ export function CategoryMultiPageSite({
                     >
                       <div>
                         <label className="block text-[11px] font-semibold uppercase tracking-wider mb-1" style={{ color: textMuted }}>
-                          Check-in
+                          {({ de: "Anreise", fr: "Arrivée", hi: "चेक-इन", kn: "ಚೆಕ್-ಇನ್", ta: "செக்-இன்", te: "చెక్-ఇన్" } as Record<string, string>)[siteLocale] ?? "Check-in"}
                         </label>
                         <input
                           type="date"
@@ -658,7 +661,7 @@ export function CategoryMultiPageSite({
                       </div>
                       <div>
                         <label className="block text-[11px] font-semibold uppercase tracking-wider mb-1" style={{ color: textMuted }}>
-                          Check-out
+                          {({ de: "Abreise", fr: "Départ", hi: "चेक-आउट", kn: "ಚೆಕ್-ಔಟ್", ta: "செக்-அவுட்", te: "చెక్-అవుట్" } as Record<string, string>)[siteLocale] ?? "Check-out"}
                         </label>
                         <input
                           type="date"
@@ -670,7 +673,7 @@ export function CategoryMultiPageSite({
                       </div>
                       <div>
                         <label className="block text-[11px] font-semibold uppercase tracking-wider mb-1" style={{ color: textMuted }}>
-                          Guests
+                          {({ de: "Gäste", fr: "Voyageurs", hi: "मेहमान", kn: "ಅತಿಥಿಗಳು", ta: "விருந்தினர்கள்", te: "అతిథులు" } as Record<string, string>)[siteLocale] ?? "Guests"}
                         </label>
                         <select
                           value={guests}
@@ -678,10 +681,10 @@ export function CategoryMultiPageSite({
                           className="w-full px-3 py-2 rounded-lg border text-sm bg-transparent"
                           style={{ borderColor: border }}
                         >
-                          <option>1 Adult, 1 Room</option>
-                          <option>2 Adults, 1 Room</option>
-                          <option>Family (3–4 Guests)</option>
-                          <option>Group Enquiry</option>
+                          <option value="1 Adult, 1 Room">{({ de: "1 Erwachsener, 1 Zimmer", fr: "1 adulte, 1 chambre", hi: "1 वयस्क, 1 कमरा", kn: "1 ವಯಸ್ಕ, 1 ಕೊಠಡಿ", ta: "1 நபர், 1 அறை", te: "1 పెద్దవారు, 1 గది" } as Record<string, string>)[siteLocale] ?? "1 Adult, 1 Room"}</option>
+                          <option value="2 Adults, 1 Room">{({ de: "2 Erwachsene, 1 Zimmer", fr: "2 adultes, 1 chambre", hi: "2 वयस्क, 1 कमरा", kn: "2 ವಯಸ್ಕರು, 1 ಕೊಠಡಿ", ta: "2 நபர்கள், 1 அறை", te: "2 పెద్దవారు, 1 గది" } as Record<string, string>)[siteLocale] ?? "2 Adults, 1 Room"}</option>
+                          <option value="Family (3–4 Guests)">{({ de: "Familie (3–4 Gäste)", fr: "Famille (3–4 pers.)", hi: "परिवार (3–4 मेहमान)", kn: "ಕುಟುಂಬ (3–4 ಅತಿಥಿಗಳು)", ta: "குடும்பம் (3–4 நபர்கள்)", te: "కుటుంబం (3–4 అతిథులు)" } as Record<string, string>)[siteLocale] ?? "Family (3–4 Guests)"}</option>
+                          <option value="Group Enquiry">{({ de: "Gruppenanfrage", fr: "Demande de groupe", hi: "समूह पूछताछ", kn: "ಗುಂಪು ವಿಚಾರಣೆ", ta: "குழு விசாரணை", te: "గ్రూప్ విచారణ" } as Record<string, string>)[siteLocale] ?? "Group Enquiry"}</option>
                         </select>
                       </div>
                       {websiteUri ? (
@@ -693,7 +696,7 @@ export function CategoryMultiPageSite({
                           style={{ backgroundColor: accent, color: accentText }}
                         >
                           <ExternalLink className="w-4 h-4" strokeWidth={1.5} />
-                          <span>Visit booking page</span>
+                          <span>{strings.actions.visitWebsite}</span>
                         </a>
                       ) : (
                         <button
@@ -710,10 +713,10 @@ export function CategoryMultiPageSite({
                           )}
                           <span>
                             {whatsappEnabled
-                              ? "WhatsApp enquiry"
+                              ? strings.actions.whatsappLabel
                               : telHref
-                                ? "Call to enquire"
-                                : "Directions"}
+                                ? strings.actions.callNow
+                                : strings.actions.directions}
                           </span>
                         </button>
                       )}
@@ -1079,10 +1082,10 @@ export function CategoryMultiPageSite({
                   <div className="p-7 sm:p-10 flex flex-col justify-center gap-5">
                     <div>
                       <span className="text-xs font-semibold uppercase tracking-widest block mb-1.5" style={{ color: accent }}>
-                        Visit Us
+                        {strings.headings.visitUs}
                       </span>
                       <h2 className={`${fonts.heading} text-2xl sm:text-3xl font-semibold`} style={{ color: textPrimary }}>
-                        {copyText(config.copy, "hours", "title", "Hours & Location")}
+                        {copyText(config.copy, "hours", "title", strings.headings.hoursDefaultTitle)}
                       </h2>
                     </div>
                     {address && (
@@ -1112,7 +1115,7 @@ export function CategoryMultiPageSite({
                         style={{ backgroundColor: accent, color: accentText }}
                       >
                         <Navigation className="w-4 h-4" strokeWidth={1.5} />
-                        <span>Get directions</span>
+                        <span>{strings.actions.directions}</span>
                       </a>
                     </div>
                   </div>
@@ -1123,6 +1126,12 @@ export function CategoryMultiPageSite({
                       address={address}
                       streetViewEnabled={Boolean(config.ownerInputs?.streetViewEnabled)}
                       heightClass="h-[280px] sm:h-[320px]"
+                      labels={{
+                        openInMaps: strings.actions.openInMaps,
+                        directions: strings.actions.directions,
+                        fallbackNotice: strings.status.mapFallbackNotice,
+                        streetViewTitle: strings.actions.streetViewTitle,
+                      }}
                       theme={{
                         surface,
                         surfaceAlt,
@@ -1370,10 +1379,10 @@ export function CategoryMultiPageSite({
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div>
                 <span className="text-xs font-semibold uppercase tracking-widest block mb-1.5" style={{ color: accent }}>
-                  Guest Feedback
+                  {strings.headings.reviews}
                 </span>
                 <h1 className={`${fonts.heading} text-3xl sm:text-5xl font-semibold`} style={{ color: textPrimary }}>
-                  {copyText(config.copy, "reviews", "title", "Customer Experiences")}
+                  {copyText(config.copy, "reviews", "title", strings.headings.reviewsDefaultTitle)}
                 </h1>
               </div>
               <a
@@ -1385,7 +1394,7 @@ export function CategoryMultiPageSite({
                 style={{ backgroundColor: accent, color: accentText }}
               >
                 <ExternalLink className="w-4 h-4" strokeWidth={1.5} />
-                <span>View on Google</span>
+                <span>{strings.actions.viewOnGoogleMaps}</span>
               </a>
             </div>
 
@@ -1398,8 +1407,11 @@ export function CategoryMultiPageSite({
                     </div>
                     <p className="text-sm mt-1" style={{ color: textMuted }}>
                       {place.userRatingCount
-                        ? `Based on ${place.userRatingCount.toLocaleString()} Google reviews`
-                        : "Google Business rating"}
+                        ? strings.status.reviewsCount.replace(
+                            "{count}",
+                            place.userRatingCount.toLocaleString()
+                          )
+                        : strings.status.googleRating}
                     </p>
                   </div>
                 )}
