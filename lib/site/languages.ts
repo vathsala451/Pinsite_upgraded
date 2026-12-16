@@ -6,7 +6,7 @@ import type {
 } from "../ai/schema.ts";
 
 export const SITE_DEFAULT_LOCALE = "en" as const;
-export const SITE_ADDITIONAL_LOCALES = ["kn", "hi", "ta", "te"] as const;
+export const SITE_ADDITIONAL_LOCALES = ["kn", "hi", "ta", "te", "de", "fr"] as const;
 export type SiteAdditionalLocale = (typeof SITE_ADDITIONAL_LOCALES)[number];
 export const SITE_LOCALES = [SITE_DEFAULT_LOCALE, ...SITE_ADDITIONAL_LOCALES] as const;
 export type SiteLocale = (typeof SITE_LOCALES)[number];
@@ -20,6 +20,8 @@ export const SITE_LOCALE_META: Record<
   hi: { native: "हिन्दी", english: "Hindi", short: "हि", hreflang: "hi" },
   ta: { native: "தமிழ்", english: "Tamil", short: "த", hreflang: "ta" },
   te: { native: "తెలుగు", english: "Telugu", short: "తె", hreflang: "te" },
+  de: { native: "Deutsch", english: "German", short: "DE", hreflang: "de" },
+  fr: { native: "Français", english: "French", short: "FR", hreflang: "fr" },
 };
 
 export function isSiteAdditionalLocale(

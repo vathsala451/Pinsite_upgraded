@@ -24,21 +24,25 @@ function collectLeafKeys(obj: Record<string, unknown>, prefix = ""): string[] {
 
 test("App locales default to en and normalize variants safely", () => {
   assert.equal(DEFAULT_APP_LOCALE, "en");
-  assert.deepEqual([...APP_LOCALES], ["en", "kn", "hi", "ta", "te"]);
+  assert.deepEqual([...APP_LOCALES], ["en", "kn", "hi", "ta", "te", "de", "fr"]);
   assert.equal(normalizeAppLocale(undefined), "en");
   assert.equal(normalizeAppLocale("kn-IN"), "kn");
   assert.equal(normalizeAppLocale("HI"), "hi");
   assert.equal(normalizeAppLocale("ta-IN"), "ta");
   assert.equal(normalizeAppLocale("TE"), "te");
-  assert.equal(normalizeAppLocale("fr"), "en");
+  assert.equal(normalizeAppLocale("de-DE"), "de");
+  assert.equal(normalizeAppLocale("FR"), "fr");
+  assert.equal(normalizeAppLocale("es"), "en");
   assert.equal(isSupportedAppLocale("kn"), true);
   assert.equal(isSupportedAppLocale("hi"), true);
   assert.equal(isSupportedAppLocale("ta"), true);
   assert.equal(isSupportedAppLocale("te"), true);
-  assert.equal(isSupportedAppLocale("de"), false);
+  assert.equal(isSupportedAppLocale("de"), true);
+  assert.equal(isSupportedAppLocale("fr"), true);
+  assert.equal(isSupportedAppLocale("es"), false);
 });
 
-test("en, kn, hi, ta, and te message catalogs have matching key parity and non-empty strings", () => {
+test("en, kn, hi, ta, te, de, and fr message catalogs have matching key parity and non-empty strings", () => {
   const root = process.cwd();
   const en = JSON.parse(
     fs.readFileSync(path.join(root, "messages", "en.json"), "utf8")
@@ -46,7 +50,7 @@ test("en, kn, hi, ta, and te message catalogs have matching key parity and non-e
   const enKeys = collectLeafKeys(en);
   assert.equal(enKeys.length > 500, true);
 
-  for (const locale of ["kn", "hi", "ta", "te"]) {
+  for (const locale of ["kn", "hi", "ta", "te", "de", "fr"]) {
     const catalog = JSON.parse(
       fs.readFileSync(path.join(root, "messages", `${locale}.json`), "utf8")
     ) as Record<string, unknown>;

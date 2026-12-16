@@ -135,7 +135,7 @@ export const SectionCopySchema = z.object({
 
 export type SectionCopy = z.infer<typeof SectionCopySchema>;
 
-export const SiteAdditionalLocaleSchema = z.enum(["kn", "hi", "ta", "te"]);
+export const SiteAdditionalLocaleSchema = z.enum(["kn", "hi", "ta", "te", "de", "fr"]);
 
 export const TranslatedHighlightSchema = z.object({
   label: z.string().max(120).optional(),
@@ -254,6 +254,8 @@ export const WebsiteConfigSchema = z.object({
       hi: SiteTranslationSchema.optional(),
       ta: SiteTranslationSchema.optional(),
       te: SiteTranslationSchema.optional(),
+      de: SiteTranslationSchema.optional(),
+      fr: SiteTranslationSchema.optional(),
     })
     .optional(),
 }).superRefine((val, ctx) => {
