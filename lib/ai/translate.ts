@@ -49,9 +49,6 @@ export function buildTranslationSourcePayload(
           categoryLabel: place.primaryTypeDisplayName?.text ?? "",
           formattedAddress: place.formattedAddress ?? "",
           shortAddress: place.shortFormattedAddress ?? "",
-          reviews: (place.reviews ?? []).map(
-            (r) => r.text?.text || r.originalText?.text || ""
-          ),
         }
       : {}),
     heroHeadline: config.hero.headline,
@@ -91,6 +88,30 @@ export function buildTranslationSourcePayload(
   };
 }
 
+function parseJsonObjectFromAi(raw: string): Record<string, unknown> | null {
+  const cleaned = stripJsonFences(raw);
+  try {
+    const parsed = JSON.parse(cleaned);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>;
+    }
+  } catch {
+    const start = cleaned.indexOf("{");
+    const end = cleaned.lastIndexOf("}");
+    if (start !== -1 && end > start) {
+      try {
+        const sliced = JSON.parse(cleaned.slice(start, end + 1));
+        if (sliced && typeof sliced === "object" && !Array.isArray(sliced)) {
+          return sliced as Record<string, unknown>;
+        }
+      } catch {
+        return null;
+      }
+    }
+  }
+  return null;
+}
+
 export async function translateWebsiteOwnerContent(params: {
   config: WebsiteConfig;
   place?: PlaceDetails;
@@ -115,42 +136,79 @@ export async function translateWebsiteOwnerContent(params: {
 Translate ALL JSON string values from English into ${meta.english} (${meta.native}, script/locale "${targetLocale}").
 STRICT RULES:
 1. Return ONLY valid JSON matching the exact input structure.
-2. Translate every text field including businessName (transliterate/translate naturally into ${meta.native}), categoryLabel, formattedAddress, shortAddress, highlights (translate short tags like Dine-in/Takeout/Delivery too), services names & descriptions, and customer reviews.
+2. Translate every text field including businessName (transliterate/translate naturally into ${meta.native}), categoryLabel, formattedAddress, shortAddress, highlights (translate short tags like Dine-in/Takeout/Delivery too), and services names & descriptions.
 3. Preserve URLs, phone numbers, numbers, array lengths, object keys, and customSections[].id values.
 4. Keep translations natural, clear, and concise so buttons and headings fit mobile screens.
 5. Never invent facts, prices, awards, or claims not present in the source.`;
 
   const userPrompt = JSON.stringify(sourcePayload);
 
-  let rawContent = "";
-  try {
-    const completion = await client.chat.completions.create({
-      model,
-      messages: [
-        { role: "system", content: system },
-        { role: "user", content: userPrompt },
-      ],
-      response_format: { type: "json_object" },
-      temperature: 0.2,
-    });
-    rawContent = completion.choices[0]?.message?.content ?? "";
-  } catch (err) {
-    throw new AiTranslationError(
-      formatAiRequestError(err),
-      "AI_REQUEST_FAILED",
-      502
-    );
+  let parsedRaw: Record<string, unknown> | null = null;
+  for (let jsonAttempt = 0; jsonAttempt < 2 && !parsedRaw; jsonAttempt++) {
+    let rawContent = "";
+    try {
+      const completion = await client.chat.completions.create({
+        model,
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: userPrompt },
+        ],
+        response_format: { type: "json_object" },
+        temperature: 0.2,
+      });
+      rawContent = completion.choices[0]?.message?.content ?? "";
+    } catch (err) {
+      if (jsonAttempt === 1 || !parsedRaw) {
+        throw new AiTranslationError(
+          formatAiRequestError(err),
+          "AI_REQUEST_FAILED",
+          502
+        );
+      }
+    }
+    parsedRaw = parseJsonObjectFromAi(rawContent);
   }
 
-  let parsedRaw: Record<string, unknown>;
-  try {
-    parsedRaw = JSON.parse(stripJsonFences(rawContent)) as Record<string, unknown>;
-  } catch {
+  if (!parsedRaw) {
     throw new AiTranslationError(
       "AI translation did not return valid JSON.",
       "INVALID_AI_OUTPUT",
       502
     );
+  }
+
+  let translatedReviews: string[] | undefined;
+  const sourceReviews = (place?.reviews ?? [])
+    .slice(0, 6)
+    .map((r) => (r.text?.text || r.originalText?.text || "").slice(0, 600));
+  if (sourceReviews.some((r) => r.trim().length > 0)) {
+    try {
+      const revCompletion = await client.chat.completions.create({
+        model,
+        messages: [
+          {
+            role: "system",
+            content: `Translate each string in the JSON "reviews" array into ${meta.english} (${meta.native}). Return ONLY valid JSON: {"reviews": [...] } with the exact same array length.`,
+          },
+          { role: "user", content: JSON.stringify({ reviews: sourceReviews }) },
+        ],
+        response_format: { type: "json_object" },
+        temperature: 0.2,
+      });
+      const revParsed = parseJsonObjectFromAi(
+        revCompletion.choices[0]?.message?.content ?? ""
+      );
+      if (Array.isArray(revParsed?.reviews)) {
+        translatedReviews = sourceReviews.map((orig, idx) => {
+          const item = (revParsed.reviews as unknown[])[idx];
+          return typeof item === "string" && item.trim()
+            ? item.trim().slice(0, 2000)
+            : orig;
+        });
+      }
+    } catch {
+      // Keep core translation even if optional review batch fails
+    }
   }
 
   const strings = getSiteStrings(targetLocale, config.template);
@@ -178,17 +236,7 @@ STRICT RULES:
     ...(typeof parsedRaw.shortAddress === "string" && parsedRaw.shortAddress.trim()
       ? { shortAddress: parsedRaw.shortAddress.trim().slice(0, 240) }
       : {}),
-    ...(Array.isArray(parsedRaw.reviews) && place?.reviews
-      ? {
-          reviews: place.reviews.map((orig, idx) => {
-            const rawRev = (parsedRaw.reviews as unknown[])[idx];
-            const fallback = orig.text?.text || orig.originalText?.text || "";
-            return typeof rawRev === "string" && rawRev.trim()
-              ? rawRev.trim().slice(0, 2000)
-              : fallback.slice(0, 2000);
-          }),
-        }
-      : {}),
+    ...(translatedReviews ? { reviews: translatedReviews } : {}),
     ...(typeof parsedRaw.heroHeadline === "string"
       ? { heroHeadline: parsedRaw.heroHeadline.slice(0, 160) }
       : {}),

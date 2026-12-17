@@ -1,5 +1,6 @@
 "use client";
 
+import { copyText } from "@/lib/site/copy";
 import * as React from "react";
 import Link from "next/link";
 import {
@@ -20,6 +21,8 @@ import {
 } from "lucide-react";
 import type { SectionId, WebsiteConfig } from "@/lib/ai/schema";
 import type { GroupedHoursRow } from "@/lib/site/hours";
+import type { SiteLocale } from "@/lib/site/languages";
+import { getSiteStrings, type SiteStringTable } from "@/lib/site/strings";
 import type { PlaceDetails } from "@/lib/places/types";
 import { EnquiryForm } from "../EnquiryForm";
 import { GoogleMapCard } from "../GoogleMapCard";
@@ -34,6 +37,8 @@ import {
 interface CommonSubPageProps {
   place: PlaceDetails;
   config: WebsiteConfig;
+  strings?: SiteStringTable;
+  siteLocale?: SiteLocale;
   siteSlug?: string;
   businessName: string;
   address: string;
@@ -64,6 +69,7 @@ interface CommonSubPageProps {
 /* -------------------------------- MENU PAGE ------------------------------- */
 export function RestaurantMenuPage({
   config,
+  strings: stringsProp,
   businessName,
   telHref,
   directionsUrl,
@@ -76,6 +82,7 @@ export function RestaurantMenuPage({
   onNavigatePage,
   onSelectSection,
 }: CommonSubPageProps) {
+  const strings = stringsProp ?? getSiteStrings("en", config.template);
   const [query, setQuery] = React.useState("");
   const services = config.services;
   const policies = config.ownerInputs?.policies ?? [];
@@ -102,10 +109,10 @@ export function RestaurantMenuPage({
             className="text-xs font-semibold uppercase tracking-widest block"
             style={{ color: labelAccent }}
           >
-            Artisanal Offerings
+            {strings.nav.menu}
           </span>
           <h1 className={`${fontHeading} text-3xl sm:text-5xl font-semibold text-[#1D1B1B]`}>
-            Our Menu
+            {copyText(config.copy, "services", "title", strings.headings.services)}
           </h1>
         </div>
         <p className="text-sm sm:text-base text-[#4E4541] max-w-md leading-relaxed">
@@ -203,7 +210,7 @@ export function RestaurantMenuPage({
                       style={{ backgroundColor: "#914D00", color: "#FFFFFF" }}
                     >
                       <Phone className="w-4 h-4" strokeWidth={1.5} />
-                      <span>Call to order</span>
+                      <span>{strings.actions.callNow}</span>
                     </a>
                   ) : (
                     <a
@@ -254,6 +261,8 @@ export function RestaurantMenuPage({
 
 /* ------------------------------ GALLERY PAGE ------------------------------ */
 export function RestaurantGalleryPage({
+  config,
+  strings: stringsProp,
   businessName,
   galleryItems,
   accent,
@@ -263,6 +272,7 @@ export function RestaurantGalleryPage({
   onSelectSection,
   onUploadGalleryClick,
 }: CommonSubPageProps) {
+  const strings = stringsProp ?? getSiteStrings("en", config.template);
   const [lightboxIdx, setLightboxIdx] = React.useState<number | null>(null);
 
   return (
@@ -275,10 +285,10 @@ export function RestaurantGalleryPage({
           className="text-xs font-semibold uppercase tracking-widest block"
           style={{ color: labelAccent }}
         >
-          Visual Journey
+          {strings.headings.galleryDefaultTitle}
         </span>
         <h1 className={`${fontHeading} text-3xl sm:text-5xl font-semibold text-[#1D1B1B]`}>
-          Gallery
+          {copyText(config.copy, "gallery", "title", strings.nav.gallery)}
         </h1>
         <p className="text-sm sm:text-base text-[#4E4541] leading-relaxed">
           Dishes, dining atmosphere, and moments from {businessName}.
@@ -402,12 +412,15 @@ export function RestaurantGalleryPage({
 /* ------------------------------ REVIEWS PAGE ------------------------------ */
 export function RestaurantReviewsPage({
   place,
+  config,
+  strings: stringsProp,
   directionsUrl,
   realReviews,
   labelAccent,
   fontHeading,
   onSelectSection,
 }: CommonSubPageProps) {
+  const strings = stringsProp ?? getSiteStrings("en", config.template);
   const [filter, setFilter] = React.useState<"all" | "5" | "4">("all");
 
   const filtered = React.useMemo(() => {
@@ -432,10 +445,10 @@ export function RestaurantReviewsPage({
             className="text-xs font-semibold uppercase tracking-widest block"
             style={{ color: labelAccent }}
           >
-            Guest Testimonials
+            {strings.headings.reviews}
           </span>
           <h1 className={`${fontHeading} text-3xl sm:text-5xl font-semibold text-[#1D1B1B]`}>
-            Customer Experiences
+            {strings.headings.reviewsDefaultTitle}
           </h1>
         </div>
         <a
@@ -446,7 +459,7 @@ export function RestaurantReviewsPage({
           className="px-5 py-3 rounded-lg text-sm font-medium bg-[#1E1410] text-white hover:opacity-90 inline-flex items-center gap-2 self-start sm:self-auto"
         >
           <ExternalLink className="w-4 h-4" strokeWidth={1.5} />
-          <span>View on Google</span>
+          <span>{strings.actions.viewOnGoogleMaps}</span>
         </a>
       </div>
 
@@ -475,18 +488,21 @@ export function RestaurantReviewsPage({
               </div>
               <p className="text-sm text-[#4E4541]">
                 {place.userRatingCount
-                  ? `Based on ${place.userRatingCount.toLocaleString()} Google reviews`
-                  : "Google Business rating"}
+                  ? strings.status.reviewsCount.replace(
+                      "{count}",
+                      place.userRatingCount.toLocaleString()
+                    )
+                  : strings.status.googleRating}
               </p>
             </div>
           )}
 
           <div className="pt-4 border-t border-[#E8DDD0] space-y-1.5">
             <div className="text-sm font-semibold text-[#1D1B1B]">
-              Google Reviews Attribution
+              {strings.status.googleRating}
             </div>
             <p className="text-xs text-[#4E4541] leading-relaxed">
-              Showing authentic guest feedback retrieved from Google Places for this listing.
+              {strings.status.noReviewsYet}
             </p>
           </div>
         </div>
@@ -599,6 +615,7 @@ export function RestaurantReviewsPage({
 export function RestaurantAboutPage({
   place,
   config,
+  strings: stringsProp,
   businessName,
   address,
   directionsUrl,
@@ -615,6 +632,7 @@ export function RestaurantAboutPage({
   onNavigatePage,
   onSelectSection,
 }: CommonSubPageProps) {
+  const strings = stringsProp ?? getSiteStrings("en", config.template);
   const leadPhoto = aboutPhotoUrl;
   const secondaryPhoto =
     galleryItems.find((g) => g.url !== leadPhoto && g.url !== heroPhotoUrl)?.url ||
@@ -678,7 +696,7 @@ export function RestaurantAboutPage({
               onClick={(e) => e.stopPropagation()}
               className="px-6 py-3 rounded-lg text-sm font-semibold border border-[#E8DDD0] bg-white text-[#1D1B1B] hover:bg-[#F2EAE0]"
             >
-              Get directions
+              {strings.actions.directions}
             </a>
           </div>
         </div>
@@ -751,10 +769,10 @@ export function RestaurantAboutPage({
               className="text-xs font-semibold uppercase tracking-widest block"
               style={{ color: labelAccent }}
             >
-              Plan Your Visit
+              {strings.headings.visitUs}
             </span>
             <h2 className={`${fontHeading} text-2xl sm:text-3xl font-semibold text-[#1D1B1B]`}>
-              Opening Hours &amp; Schedule
+              {strings.headings.hours}
             </h2>
           </div>
           {address && (
@@ -773,7 +791,7 @@ export function RestaurantAboutPage({
               ))
             ) : (
               <p className="text-sm text-[#4E4541]">
-                Opening hours are listed on Google Maps.
+                {strings.status.hoursUnavailable}
               </p>
             )}
           </div>
@@ -786,7 +804,7 @@ export function RestaurantAboutPage({
             style={{ backgroundColor: "#914D00" }}
           >
             <Navigation className="w-4 h-4" strokeWidth={1.5} />
-            <span>Open in Google Maps</span>
+            <span>{strings.actions.openInMaps}</span>
           </a>
         </div>
 
@@ -806,6 +824,12 @@ export function RestaurantAboutPage({
               address={address}
               streetViewEnabled={Boolean(config.ownerInputs?.streetViewEnabled)}
               heightClass="h-[320px] sm:h-[360px]"
+              labels={{
+                openInMaps: strings.actions.openInMaps,
+                directions: strings.actions.directions,
+                fallbackNotice: strings.status.mapFallbackNotice,
+                streetViewTitle: strings.actions.streetViewTitle,
+              }}
               theme={{
                 surface: "#FFFFFF",
                 surfaceAlt: "#FBF7F2",
@@ -829,6 +853,8 @@ export function RestaurantAboutPage({
 export function RestaurantContactPage({
   place,
   config,
+  strings: stringsProp,
+  siteLocale = "en",
   siteSlug,
   businessName,
   address,
@@ -846,6 +872,7 @@ export function RestaurantContactPage({
   fontHeading,
   onSelectSection,
 }: CommonSubPageProps) {
+  const strings = stringsProp ?? getSiteStrings(siteLocale, config.template);
   const contactCards: Array<{
     key: string;
     icon: React.ReactNode;
@@ -904,7 +931,7 @@ export function RestaurantContactPage({
     contactCards.push({
       key: "hours",
       icon: <Clock className="w-5 h-5" strokeWidth={1.5} />,
-      title: "Opening Hours",
+      title: strings.headings.hours,
       detail: groupedHours.map((r) => `${r.days}: ${r.hours}`).join(" • "),
     });
   }
@@ -928,10 +955,10 @@ export function RestaurantContactPage({
             className="text-xs font-semibold uppercase tracking-widest block"
             style={{ color: labelAccent }}
           >
-            Get In Touch
+            {strings.headings.contact}
           </span>
           <h1 className={`${fontHeading} text-3xl sm:text-5xl font-semibold text-[#1D1B1B]`}>
-            We are here to welcome you
+            {strings.headings.visitUs}
           </h1>
         </div>
         <p className="text-sm sm:text-base text-[#4E4541] max-w-md leading-relaxed">
@@ -982,6 +1009,12 @@ export function RestaurantContactPage({
         address={address}
         streetViewEnabled={Boolean(config.ownerInputs?.streetViewEnabled)}
         heightClass="h-[340px] sm:h-[400px]"
+        labels={{
+          openInMaps: strings.actions.openInMaps,
+          directions: strings.actions.directions,
+          fallbackNotice: strings.status.mapFallbackNotice,
+          streetViewTitle: strings.actions.streetViewTitle,
+        }}
         theme={{
           surface: "#FFFFFF",
           surfaceAlt: "#FBF7F2",
@@ -1002,6 +1035,7 @@ export function RestaurantContactPage({
           businessName={businessName}
           phone={phone}
           telHref={telHref}
+          locale={siteLocale}
           theme={{
             surface: "#FFFFFF",
             surfaceAlt: "#FBF7F2",
