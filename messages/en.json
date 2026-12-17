@@ -21,7 +21,7 @@
   "Footer": {
     "builtWith": "Built with Pinsite",
     "privacy": "Privacy",
-    "rights": "© {year} Pinsite. All rights reserved."
+    "rights": "© {year} Pinsite by Sustune Tech. All rights reserved."
   },
   "UserMenu": {
     "ariaLabel": "Account menu",

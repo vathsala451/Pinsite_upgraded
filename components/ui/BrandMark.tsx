@@ -18,10 +18,15 @@ export function BrandMark({ href = "/", size = "md" }: BrandMarkProps) {
       >
         <MapPin className={iconSize} strokeWidth={1.5} />
       </span>
-      <span
-        className={`font-headline font-bold tracking-tight text-text-primary ${textSize}`}
-      >
-        Pinsite
+      <span className="flex flex-col leading-none text-left">
+        <span
+          className={`font-headline font-bold tracking-tight text-text-primary ${textSize}`}
+        >
+          Pinsite
+        </span>
+        <span className="text-[10px] font-medium tracking-wide text-text-secondary mt-0.5">
+          Sustune Tech
+        </span>
       </span>
     </span>
   );
