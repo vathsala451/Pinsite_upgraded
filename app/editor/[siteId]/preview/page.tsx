@@ -5,6 +5,12 @@ import type { WebsiteConfig } from "@/lib/ai/schema";
 import { requirePageUser } from "@/lib/auth/guards";
 import { db } from "@/lib/db";
 import { places, sites } from "@/lib/db/schema";
+import {
+  notoSansDevanagari,
+  notoSansKannada,
+  notoSansTamil,
+  notoSansTelugu,
+} from "@/lib/fonts";
 import type { PlaceDetails } from "@/lib/places/types";
 
 export const dynamic = "force-dynamic";
@@ -33,9 +39,13 @@ export default async function EditorIframePreviewPage({
   const place = (placeRows[0]?.rawDetails ?? { id: site.placeId }) as PlaceDetails;
 
   return (
-    <SitePreviewFrameClient
-      place={place}
-      initialConfig={site.config as WebsiteConfig}
-    />
+    <div
+      className={`${notoSansKannada.variable} ${notoSansDevanagari.variable} ${notoSansTamil.variable} ${notoSansTelugu.variable}`}
+    >
+      <SitePreviewFrameClient
+        place={place}
+        initialConfig={site.config as WebsiteConfig}
+      />
+    </div>
   );
 }

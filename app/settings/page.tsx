@@ -58,6 +58,7 @@ export default async function SettingsPage({
     notificationPrefs: row.notificationPrefs ?? null,
     plan: row.plan,
     billingCycle: row.billingCycle,
+    preferredLocale: row.preferredLocale ?? null,
     createdAt: row.createdAt,
     lastLoginAt: row.lastLoginAt,
     hasPassword: Boolean(row.passwordHash),

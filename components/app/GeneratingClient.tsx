@@ -11,6 +11,7 @@ import {
   Phone,
   Star,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import type { PlaceDetails } from "@/lib/places/types";
@@ -24,39 +25,6 @@ interface JobState {
   error: string | null;
 }
 
-const STEPS = [
-  {
-    id: "found",
-    num: 1,
-    title: "Found your business",
-    subtitle: "Matched exact location and profile data",
-  },
-  {
-    id: "details",
-    num: 2,
-    title: "Fetched details and hours",
-    subtitle: "Operating hours, contact info, and attributes loaded",
-  },
-  {
-    id: "photos",
-    num: 3,
-    title: "Fetched photos",
-    subtitle: "Checked Google Places photography & attributions",
-  },
-  {
-    id: "writing",
-    num: 4,
-    title: "Writing your content",
-    subtitle: "Generating structured copy grounded in real facts...",
-  },
-  {
-    id: "building",
-    num: 5,
-    title: "Building your website",
-    subtitle: "Assembling layout and styles",
-  },
-] as const;
-
 export function GeneratingClient({
   initialJob,
   initialPlace,
@@ -65,16 +33,25 @@ export function GeneratingClient({
   initialPlace: PlaceDetails | null;
 }) {
   const router = useRouter();
+  const t = useTranslations("Generate");
   const [job, setJob] = React.useState<JobState>(initialJob);
   const [place, setPlace] = React.useState<PlaceDetails | null>(initialPlace);
   const [retrying, setRetrying] = React.useState(false);
 
+  const steps = [
+    { id: "found", num: 1, title: t("step1Title"), subtitle: t("step1Sub") },
+    { id: "details", num: 2, title: t("step2Title"), subtitle: t("step2Sub") },
+    { id: "photos", num: 3, title: t("step3Title"), subtitle: t("step3Sub") },
+    { id: "writing", num: 4, title: t("step4Title"), subtitle: t("step4Sub") },
+    { id: "building", num: 5, title: t("step5Title"), subtitle: t("step5Sub") },
+  ] as const;
+
   React.useEffect(() => {
     if (job.status === "completed" && job.siteId) {
-      const t = setTimeout(() => {
+      const timer = setTimeout(() => {
         router.push(`/editor/${job.siteId}`);
       }, 450);
-      return () => clearTimeout(t);
+      return () => clearTimeout(timer);
     }
     if (job.status === "failed") return;
 
@@ -85,7 +62,12 @@ export function GeneratingClient({
         const data = (await res.json()) as { ok: boolean; job?: JobState };
         if (data.ok && data.job) {
           setJob(data.job);
-          if (!place && (data.job.step === "photos" || data.job.step === "writing" || data.job.status === "completed")) {
+          if (
+            !place &&
+            (data.job.step === "photos" ||
+              data.job.step === "writing" ||
+              data.job.status === "completed")
+          ) {
             const pRes = await fetch(
               `/api/places/${encodeURIComponent(data.job.placeId)}`
             );
@@ -121,7 +103,7 @@ export function GeneratingClient({
 
   const currentStepIdx = Math.max(
     0,
-    STEPS.findIndex((s) => s.id === job.step)
+    steps.findIndex((s) => s.id === job.step)
   );
   const progressPct =
     job.status === "completed"
@@ -145,18 +127,18 @@ export function GeneratingClient({
           <div>
             <span className="text-xs font-semibold uppercase tracking-wider text-primary block mb-1.5">
               {job.status === "completed"
-                ? "Generation complete"
+                ? t("statusComplete")
                 : job.status === "failed"
-                  ? "Generation paused"
-                  : "Generation in progress"}
+                  ? t("statusPaused")
+                  : t("statusInProgress")}
             </span>
             <h1 className="text-headline-lg text-text-primary">
-              Building your website
+              {t("pageTitle")}
             </h1>
           </div>
           <div className="inline-flex items-center gap-2 bg-surface border border-border px-4 py-2 rounded-[10px] text-sm text-text-secondary self-start">
-            <Clock className="w-4 h-4 text-primary" strokeWidth={1.5} />
-            <span>This usually takes under a minute.</span>
+            <Clock className="w-4 h-4 text-primary shrink-0" strokeWidth={1.5} />
+            <span>{t("takesUnderMinute")}</span>
           </div>
         </div>
 
@@ -165,68 +147,72 @@ export function GeneratingClient({
           <Card className="lg:col-span-5 space-y-6 bg-surface">
             <div>
               <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary block mb-1.5">
-                Matched Business
+                {t("businessLabel")}
               </span>
               <h2 className="text-headline-md text-text-primary">
-                {place?.displayName?.text || "Loading business details..."}
+                {place?.displayName?.text || t("loading")}
               </h2>
             </div>
 
             {photos.length > 0 ? (
               <div className="grid grid-cols-5 gap-2 h-20 rounded-lg overflow-hidden">
                 {photos.map((photo) => (
+                  // eslint-disable-next-line @next/next/no-img-element
                   <img
                     key={photo.name}
                     src={`/api/photo?name=${encodeURIComponent(photo.name)}&maxWidthPx=320`}
-                    alt={place?.displayName?.text || "Business photo"}
+                    alt={place?.displayName?.text || ""}
                     className="w-full h-full object-cover"
                   />
                 ))}
               </div>
             ) : (
               <div className="rounded-[10px] bg-surface-subtle border border-border p-4 text-xs text-text-secondary">
-                No Google Places photos were returned for this listing.
+                {t("noPhotosReturned")}
               </div>
             )}
 
             <div className="space-y-3 text-sm">
               <div className="flex items-center justify-between gap-4">
                 <span className="inline-flex items-center gap-2 text-text-secondary">
-                  <Star className="w-4 h-4 text-primary" strokeWidth={1.5} />
-                  Rating
+                  <Star className="w-4 h-4 text-primary shrink-0" strokeWidth={1.5} />
+                  {t("ratingLabel")}
                 </span>
                 <span className="font-semibold text-text-primary">
                   {typeof place?.rating === "number"
-                    ? `${place.rating.toFixed(1)} (${place.userRatingCount ?? 0} reviews)`
-                    : "Not listed"}
+                    ? t("ratingValue", {
+                        rating: place.rating.toFixed(1),
+                        count: place.userRatingCount ?? 0,
+                      })
+                    : t("notListed")}
                 </span>
               </div>
               <div className="flex items-start justify-between gap-4">
                 <span className="inline-flex items-center gap-2 text-text-secondary shrink-0">
-                  <MapPin className="w-4 h-4 text-primary" strokeWidth={1.5} />
-                  Address
+                  <MapPin className="w-4 h-4 text-primary shrink-0" strokeWidth={1.5} />
+                  {t("addressLabel")}
                 </span>
                 <span className="font-medium text-text-primary text-right">
                   {place?.shortFormattedAddress ||
                     place?.formattedAddress ||
-                    "Loading..."}
+                    t("loading")}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-4">
                 <span className="inline-flex items-center gap-2 text-text-secondary">
-                  <Phone className="w-4 h-4 text-primary" strokeWidth={1.5} />
-                  Phone
+                  <Phone className="w-4 h-4 text-primary shrink-0" strokeWidth={1.5} />
+                  {t("phoneLabel")}
                 </span>
                 <span className="font-medium text-text-primary">
-                  {place?.nationalPhoneNumber || "Not listed"}
+                  {place?.nationalPhoneNumber || t("notListed")}
                 </span>
               </div>
             </div>
 
-            <div className="pt-4 border-t border-border flex items-center justify-between text-xs text-text-secondary">
-              <span>Data source: Google Places</span>
+            <div className="pt-4 border-t border-border flex flex-wrap items-center justify-between gap-2 text-xs text-text-secondary">
+              <span>{t("dataSource")}</span>
               <span className="text-primary-on-tint font-medium">
-                Matched via Google Places
+                {t("matchedVia")}
               </span>
             </div>
           </Card>
@@ -234,11 +220,11 @@ export function GeneratingClient({
           {/* Right: 5 Generation Steps */}
           <Card className="lg:col-span-7 space-y-5 bg-surface">
             <h3 className="text-headline-sm text-text-primary">
-              Generation Steps
+              {t("stepsHeading")}
             </h3>
 
             <div className="space-y-3">
-              {STEPS.map((step, idx) => {
+              {steps.map((step, idx) => {
                 const isDone =
                   job.status === "completed" || idx < currentStepIdx;
                 const isActive =
@@ -291,7 +277,6 @@ export function GeneratingClient({
               })}
             </div>
 
-            {/* Real error state ONLY on failure */}
             {job.status === "failed" && (
               <div className="p-4 rounded-[10px] bg-error-tint border border-error/25 flex items-start gap-3">
                 <AlertCircle
@@ -301,10 +286,10 @@ export function GeneratingClient({
                 <div className="flex-1 space-y-3">
                   <div>
                     <h4 className="text-sm font-semibold text-error">
-                      Generation interrupted
+                      {t("interruptedTitle")}
                     </h4>
                     <p className="text-xs text-text-primary mt-1">
-                      {job.error || "An unexpected error occurred."}
+                      {job.error || t("unexpectedErr")}
                     </p>
                   </div>
                   <Button
@@ -313,7 +298,7 @@ export function GeneratingClient({
                     onClick={handleRetry}
                     disabled={retrying}
                   >
-                    {retrying ? "Retrying..." : "Retry"}
+                    {retrying ? t("retrying") : t("retry")}
                   </Button>
                 </div>
               </div>

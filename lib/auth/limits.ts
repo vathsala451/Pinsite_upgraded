@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { and, count, eq, gte } from "drizzle-orm";
+import { and, count, eq, gte, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { sites, usageEvents } from "@/lib/db/schema";
 
@@ -34,7 +34,7 @@ export async function getUsage(userId: string): Promise<UsageSummary> {
     .where(
       and(
         eq(usageEvents.userId, userId),
-        eq(usageEvents.kind, "generation"),
+        inArray(usageEvents.kind, ["generation", "translation"]),
         gte(usageEvents.createdAt, Date.now() - DAY_MS)
       )
     );
@@ -66,6 +66,25 @@ export async function recordGeneration(userId: string): Promise<void> {
     id: crypto.randomUUID(),
     userId,
     kind: "generation",
+    createdAt: Date.now(),
+  });
+}
+
+export async function checkTranslationAllowed(
+  userId: string
+): Promise<string | null> {
+  const usage = await getUsage(userId);
+  if (usage.generationsToday.used >= usage.generationsToday.limit) {
+    return `You've used all ${usage.generationsToday.limit} AI generations/translations for today. Try again in 24 hours.`;
+  }
+  return null;
+}
+
+export async function recordTranslation(userId: string): Promise<void> {
+  await db.insert(usageEvents).values({
+    id: crypto.randomUUID(),
+    userId,
+    kind: "translation",
     createdAt: Date.now(),
   });
 }

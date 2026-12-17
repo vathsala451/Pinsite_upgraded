@@ -2,7 +2,7 @@
 
 import { Sparkles } from "lucide-react";
 import type { TemplateData } from "../data";
-import { DirectionsCta, Eyebrow, OpenBadge, PageLink, Photo, PrimaryCta, Sel, SectionTitle, Wrap, headingStyle, HighlightsHead } from "../ui";
+import { DirectionsCta, Eyebrow, OpenBadge, PageLink, Photo, PrimaryCta, Sel, SectionTitle, WhatsAppCta, Wrap, headingStyle, HighlightsHead } from "../ui";
 import { HomeSections } from "./common";
 
 function hero(d: TemplateData) {
@@ -17,6 +17,9 @@ function hero(d: TemplateData) {
           <p className="text-lg opacity-80 max-w-md leading-relaxed">{d.config.hero.subheadline}</p>
           <div className="flex flex-wrap gap-3">
             <PrimaryCta d={d} />
+            {d.whatsappHref && d.primaryCta.href !== d.whatsappHref && (
+              <WhatsAppCta d={d} />
+            )}
             <DirectionsCta d={d} />
           </div>
           <OpenBadge d={d} className="opacity-75" />
@@ -44,9 +47,16 @@ function services(d: TemplateData) {
             </li>
           ))}
         </ul>
-        <div className="mt-10 text-center">
-          {d.telHref ? <a href={d.telHref} className="inline-block px-7 py-3 rounded-full text-sm font-semibold" style={{ backgroundColor: d.accent, color: d.onAccent }}>{d.spec.offerings.action}</a> : <PageLink d={d} page="contact" className="underline text-sm font-semibold">How to find us</PageLink>}
-        </div>
+        {d.whatsappHref ? (
+          <div className="mt-10 flex flex-wrap justify-center gap-3">
+            {d.telHref ? <a href={d.telHref} className="inline-block px-7 py-3 rounded-full text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-current" style={{ backgroundColor: d.accent, color: d.onAccent }}>{d.spec.offerings.action}</a> : <PageLink d={d} page="contact" className="underline text-sm font-semibold">How to find us</PageLink>}
+            <WhatsAppCta d={d} label="WhatsApp to book" />
+          </div>
+        ) : (
+          <div className="mt-10 text-center">
+            {d.telHref ? <a href={d.telHref} className="inline-block px-7 py-3 rounded-full text-sm font-semibold" style={{ backgroundColor: d.accent, color: d.onAccent }}>{d.spec.offerings.action}</a> : <PageLink d={d} page="contact" className="underline text-sm font-semibold">How to find us</PageLink>}
+          </div>
+        )}
       </Wrap>
     </Sel>
   );

@@ -2,7 +2,7 @@
 
 import { Clock, MapPin, Phone, Stethoscope } from "lucide-react";
 import type { TemplateData } from "../data";
-import { Btn, Eyebrow, OpenBadge, Photo, RatingLine, Sel, SectionTitle, Wrap, cardRadius, headingStyle, HighlightsHead } from "../ui";
+import { Btn, Eyebrow, OpenBadge, Photo, RatingLine, Sel, SectionTitle, WhatsAppCta, Wrap, cardRadius, headingStyle, HighlightsHead } from "../ui";
 import { HomeSections, surfaceCard } from "./common";
 
 function hero(d: TemplateData) {
@@ -20,7 +20,14 @@ function hero(d: TemplateData) {
               {d.telHref ? <a href={d.telHref} className="text-2xl font-bold flex items-center gap-2" style={headingStyle(d)}><Phone className="w-5 h-5" strokeWidth={1.5} style={{ color: d.accent }} />{d.phone}</a> : <p className="font-semibold">Find us on Google Maps</p>}
               <OpenBadge d={d} className="opacity-80" />
             </div>
-            <Btn d={d} href={d.primaryCta.href} external={d.primaryCta.external}>{d.primaryCta.label}</Btn>
+            {d.whatsappHref && d.primaryCta.href !== d.whatsappHref ? (
+              <div className="flex flex-wrap gap-2 shrink-0">
+                <Btn d={d} href={d.primaryCta.href} external={d.primaryCta.external}>{d.primaryCta.label}</Btn>
+                <WhatsAppCta d={d} />
+              </div>
+            ) : (
+              <Btn d={d} href={d.primaryCta.href} external={d.primaryCta.external}>{d.primaryCta.label}</Btn>
+            )}
           </div>
         </div>
         <div className="lg:col-span-5">

@@ -30,6 +30,7 @@ import {
   TEMPLATE_LIST,
 } from "@/lib/templates/registry";
 import type { TemplateId } from "@/lib/templates/ids";
+import { useTranslations } from "next-intl";
 import { PublishSuccessModal } from "@/components/editor/PublishSuccessModal";
 import {
   CreateCustomSectionModal,
@@ -37,6 +38,8 @@ import {
 } from "@/components/editor/CreateCustomSectionModal";
 import { Input } from "@/components/ui/Input";
 import { SectionTextFields } from "@/components/editor/SectionTextFields";
+import { SiteLanguagesPanel } from "@/components/editor/SiteLanguagesPanel";
+import type { SiteLocale } from "@/lib/site/languages";
 import { Tabs } from "@/components/ui/Tabs";
 import {
   isCustomSectionId,
@@ -46,6 +49,13 @@ import {
   type SectionId,
   type WebsiteConfig,
 } from "@/lib/ai/schema";
+import {
+  DEFAULT_WHATSAPP_MESSAGE,
+  WHATSAPP_COUNTRY_CODES,
+  inferDefaultCountryCode,
+  normalizeWhatsAppNumber,
+  splitWhatsAppNumber,
+} from "@/lib/site/whatsapp";
 import type { BusinessCategory, PlaceDetails } from "@/lib/places/types";
 
 interface SiteEditorClientProps {
@@ -67,13 +77,6 @@ const SECTION_LABELS: Record<BuiltinSectionId, string> = {
   hours: "Hours",
   location: "Location",
   contact: "Contact",
-};
-
-const CUSTOM_LAYOUT_LABELS: Record<CustomSectionLayout, string> = {
-  banner: "Banner",
-  cards: "Cards",
-  text: "Text",
-  faq: "FAQ",
 };
 
 function getSectionLabel(secId: SectionId, config: WebsiteConfig): string {
@@ -116,6 +119,11 @@ export function SiteEditorClient({
   place,
   appUrl,
 }: SiteEditorClientProps) {
+  const t = useTranslations("Editor");
+  const getTranslatedSectionLabel = (secId: SectionId, cfg: WebsiteConfig) =>
+    isCustomSectionId(secId)
+      ? cfg.customSections?.find((c) => c.id === secId)?.name || "Custom Section"
+      : t(`sections.${secId}`);
   const [history, setHistory] = React.useState<{
     past: WebsiteConfig[];
     present: WebsiteConfig;
@@ -131,8 +139,11 @@ export function SiteEditorClient({
   );
   const [viewport, setViewport] = React.useState<ViewportMode>("desktop");
   const [leftTab, setLeftTab] = React.useState<
-    "sections" | "templates" | "style" | "photos"
+    "sections" | "templates" | "style" | "photos" | "languages"
   >("sections");
+  const [previewLocale, setPreviewLocale] = React.useState<SiteLocale>("en");
+  const previewLocaleRef = React.useRef<SiteLocale>(previewLocale);
+  previewLocaleRef.current = previewLocale;
   const [previewTemplate, setPreviewTemplate] = React.useState<
     TemplateId | "classic" | null
   >(null);
@@ -175,6 +186,13 @@ export function SiteEditorClient({
     );
   }, [displayConfig]);
 
+  React.useEffect(() => {
+    iframeRef.current?.contentWindow?.postMessage(
+      { type: "PINSITE_PREVIEW_LOCALE", locale: previewLocale },
+      window.location.origin
+    );
+  }, [previewLocale]);
+
   // Listen to iframe ready, page navigation, section click, and upload requests
   React.useEffect(() => {
     function handleIframeMessage(event: MessageEvent) {
@@ -186,6 +204,10 @@ export function SiteEditorClient({
       if (data.type === "PINSITE_PREVIEW_READY") {
         iframeRef.current?.contentWindow?.postMessage(
           { type: "PINSITE_CONFIG_UPDATE", config: configRef.current },
+          window.location.origin
+        );
+        iframeRef.current?.contentWindow?.postMessage(
+          { type: "PINSITE_PREVIEW_LOCALE", locale: previewLocaleRef.current },
           window.location.origin
         );
       } else if (data.type === "PINSITE_PAGE_CHANGE" && data.page) {
@@ -224,10 +246,132 @@ export function SiteEditorClient({
   }
   const photos = place.photos ?? [];
   const uploadedPhotos = config.ownerInputs?.uploadedPhotos ?? [];
-  const hasPhone = Boolean(
-    place.nationalPhoneNumber || place.internationalPhoneNumber
-  );
+  const businessPhone =
+    place.internationalPhoneNumber || place.nationalPhoneNumber || "";
+  const hasPhone = Boolean(businessPhone);
   const hasWebsite = Boolean(place.websiteUri);
+
+  const defaultCountryCode = React.useMemo(
+    () => inferDefaultCountryCode(place),
+    [place]
+  );
+  const initialWaSplit = React.useMemo(
+    () =>
+      splitWhatsAppNumber(
+        initialConfig.ownerInputs?.whatsappNumber,
+        defaultCountryCode,
+        initialConfig.ownerInputs?.whatsappCountryCode
+      ),
+    [
+      initialConfig.ownerInputs?.whatsappNumber,
+      initialConfig.ownerInputs?.whatsappCountryCode,
+      defaultCountryCode,
+    ]
+  );
+  const [waCountryCode, setWaCountryCode] = React.useState(
+    initialWaSplit.countryCode
+  );
+  const [waLocalInput, setWaLocalInput] = React.useState(
+    initialWaSplit.localNumber
+  );
+  const [waError, setWaError] = React.useState<string | null>(() => {
+    const stored = initialConfig.ownerInputs?.whatsappNumber?.trim();
+    if (!stored) return null;
+    const check = normalizeWhatsAppNumber(stored, {
+      storedCountryCode: initialConfig.ownerInputs?.whatsappCountryCode,
+    });
+    return check.ok
+      ? null
+      : `Saved WhatsApp number is invalid: ${check.error} Update or clear it to display the button.`;
+  });
+  const lastSyncedWaRef = React.useRef<string>(
+    initialConfig.ownerInputs?.whatsappNumber ?? ""
+  );
+
+  React.useEffect(() => {
+    const currentStored = config.ownerInputs?.whatsappNumber ?? "";
+    if (currentStored === lastSyncedWaRef.current) return;
+    lastSyncedWaRef.current = currentStored;
+    const split = splitWhatsAppNumber(
+      currentStored,
+      defaultCountryCode,
+      config.ownerInputs?.whatsappCountryCode
+    );
+    setWaCountryCode(split.countryCode);
+    setWaLocalInput(split.localNumber);
+    if (!currentStored.trim()) {
+      setWaError(null);
+    } else {
+      const check = normalizeWhatsAppNumber(currentStored, {
+        storedCountryCode: config.ownerInputs?.whatsappCountryCode,
+      });
+      setWaError(check.ok ? null : check.error);
+    }
+  }, [
+    config.ownerInputs?.whatsappNumber,
+    config.ownerInputs?.whatsappCountryCode,
+    defaultCountryCode,
+  ]);
+
+  const storedWaValid = React.useMemo(() => {
+    const raw = config.ownerInputs?.whatsappNumber?.trim();
+    if (!raw) return false;
+    return normalizeWhatsAppNumber(raw, {
+      storedCountryCode: config.ownerInputs?.whatsappCountryCode,
+    }).ok;
+  }, [
+    config.ownerInputs?.whatsappNumber,
+    config.ownerInputs?.whatsappCountryCode,
+  ]);
+
+  function handleWhatsAppChange(nextCc: string, nextLocal: string) {
+    setWaCountryCode(nextCc);
+    setWaLocalInput(nextLocal);
+    const trimmed = nextLocal.trim();
+    if (!trimmed) {
+      setWaError(null);
+      lastSyncedWaRef.current = "";
+      updateConfig((prev) => ({
+        ...prev,
+        ownerInputs: {
+          ...prev.ownerInputs,
+          whatsappCountryCode: nextCc,
+          whatsappNumber: "",
+        },
+      }));
+      return;
+    }
+
+    const res = normalizeWhatsAppNumber(trimmed, {
+      defaultCountryCode: nextCc,
+    });
+    if (!res.ok) {
+      setWaError(res.error);
+      return;
+    }
+
+    setWaError(null);
+    const detected = trimmed.startsWith("+")
+      ? splitWhatsAppNumber(`+${res.digits}`, nextCc).countryCode
+      : nextCc;
+    setWaCountryCode(detected);
+    lastSyncedWaRef.current = res.digits;
+    updateConfig((prev) => ({
+      ...prev,
+      ownerInputs: {
+        ...prev.ownerInputs,
+        whatsappCountryCode: detected,
+        whatsappNumber: res.digits,
+      },
+    }));
+  }
+
+  function handleUseBusinessPhone() {
+    if (!businessPhone) return;
+    const split = splitWhatsAppNumber(businessPhone, defaultCountryCode);
+    const cleanedLocal = split.localNumber.trim().replace(/^0+/, "");
+    handleWhatsAppChange(split.countryCode, cleanedLocal);
+  }
 
   // Debounced autosave
   const isFirstRender = React.useRef(true);
@@ -498,10 +642,11 @@ export function SiteEditorClient({
         activeId={leftTab}
         onChange={(id) => setLeftTab(id as typeof leftTab)}
         items={[
-          { id: "sections", label: "Sections" },
-          { id: "templates", label: "Templates" },
-          { id: "style", label: "Style" },
-          { id: "photos", label: "Photos" },
+          { id: "sections", label: t("tabSections") },
+          { id: "templates", label: t("tabTemplates") },
+          { id: "style", label: t("tabStyle") },
+          { id: "photos", label: t("tabPhotos") },
+          { id: "languages", label: t("tabLanguages") },
         ]}
       />
 
@@ -512,7 +657,7 @@ export function SiteEditorClient({
               const isHidden = config.hiddenSections.includes(secId);
               const isActive = selectedSection === secId;
               const isCustom = isCustomSectionId(secId);
-              const label = getSectionLabel(secId, config);
+              const label = getTranslatedSectionLabel(secId, config);
 
               return (
                 <div
@@ -560,11 +705,14 @@ export function SiteEditorClient({
                       </span>
                       {isCustom && (
                         <span className="block text-[10px] font-medium text-primary-on-tint leading-tight">
-                          Custom ·{" "}
-                          {CUSTOM_LAYOUT_LABELS[
-                            config.customSections?.find((c) => c.id === secId)
-                              ?.layout ?? "text"
-                          ]}
+                          {t("customBadge", {
+                            layout: t(
+                              `customLayouts.${
+                                config.customSections?.find((c) => c.id === secId)
+                                  ?.layout ?? "text"
+                              }`
+                            ),
+                          })}
                         </span>
                       )}
                     </div>
@@ -624,7 +772,7 @@ export function SiteEditorClient({
                 className="w-full py-2.5 px-3 rounded-[10px] border border-dashed border-primary/50 bg-teal-tint/40 hover:bg-teal-tint text-xs font-semibold text-primary-on-tint inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
               >
                 <Plus className="w-4 h-4" strokeWidth={1.5} />
-                <span>Add custom section</span>
+                <span>{t("addCustomSection")}</span>
               </button>
             </div>
           </>
@@ -633,23 +781,22 @@ export function SiteEditorClient({
         {leftTab === "templates" && (
           <div className="p-1 space-y-3">
             <p className="text-xs text-text-secondary leading-relaxed">
-              Switch the look of your whole website. Your photos, copy, hours and
-              reviews stay exactly as they are. Pick a template to preview it,
-              then apply it.
+              {t("templatesIntro")}
             </p>
 
             {previewTemplate !== null && (
               <div className="sticky top-0 z-10 rounded-[10px] border border-primary/40 bg-teal-tint p-3 space-y-2">
                 <p className="text-xs font-semibold text-primary-on-tint">
-                  Previewing{" "}
-                  {previewTemplate === "classic"
-                    ? "Classic"
-                    : `${getTemplate(previewTemplate)?.name}${
-                        previewTheme && previewTheme !== "default"
-                          ? ` · ${resolveSpec(previewTemplate, previewTheme).themeName}`
-                          : ""
-                      }`}{" "}
-                  — not saved yet
+                  {t("previewingBanner", {
+                    name:
+                      previewTemplate === "classic"
+                        ? "Classic"
+                        : `${getTemplate(previewTemplate)?.name}${
+                            previewTheme && previewTheme !== "default"
+                              ? ` · ${resolveSpec(previewTemplate, previewTheme).themeName}`
+                              : ""
+                          }`,
+                  })}
                 </p>
                 <div className="flex gap-2">
                   <button
@@ -657,7 +804,7 @@ export function SiteEditorClient({
                     onClick={applyPreviewedTemplate}
                     className="flex-1 bg-primary text-white rounded-[10px] py-2 text-xs font-semibold hover:bg-primary-hover transition-colors"
                   >
-                    Apply template
+                    {t("applyTemplate")}
                   </button>
                   <button
                     type="button"
@@ -667,7 +814,7 @@ export function SiteEditorClient({
                     }}
                     className="flex-1 bg-surface border border-border rounded-[10px] py-2 text-xs font-semibold text-text-primary hover:bg-surface-subtle transition-colors"
                   >
-                    Cancel
+                    {t("cancel")}
                   </button>
                 </div>
               </div>
@@ -1093,6 +1240,17 @@ export function SiteEditorClient({
             )}
           </div>
         )}
+
+        {leftTab === "languages" && (
+          <SiteLanguagesPanel
+            siteId={siteId}
+            siteSlug={initialSlug}
+            config={config}
+            previewLocale={previewLocale}
+            onPreviewLocaleChange={setPreviewLocale}
+            updateConfig={updateConfig}
+          />
+        )}
       </div>
     </div>
   );
@@ -1173,10 +1331,23 @@ export function SiteEditorClient({
               {hasPhone && <option value="call">Call phone number</option>}
               <option value="directions">Open Google Maps directions</option>
               {hasWebsite && <option value="link">Open business website</option>}
-              {config.ownerInputs?.whatsappEnabled && (
+              {config.ownerInputs?.whatsappEnabled && storedWaValid && (
                 <option value="whatsapp">WhatsApp enquiry</option>
               )}
             </select>
+            {!(config.ownerInputs?.whatsappEnabled && storedWaValid) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setLeftTab("sections");
+                  setSelectedSection("contact");
+                  navigatePreviewPage("contact");
+                }}
+                className="text-xs font-medium text-primary hover:underline text-left pt-1"
+              >
+                Enable WhatsApp button in Contact →
+              </button>
+            )}
           </div>
 
           <div className="space-y-2 pt-1">
@@ -1595,39 +1766,140 @@ export function SiteEditorClient({
 
       {selectedSection === "contact" && (
         <div className="space-y-4">
-          <label className="flex items-center gap-2.5 text-sm font-medium text-text-primary cursor-pointer">
-            <input
-              type="checkbox"
-              checked={Boolean(config.ownerInputs?.whatsappEnabled)}
-              onChange={(e) =>
-                updateConfig((prev) => ({
-                  ...prev,
-                  ownerInputs: {
-                    ...prev.ownerInputs,
-                    whatsappEnabled: e.target.checked,
-                  },
-                }))
-              }
-              className="rounded border-border text-primary focus:ring-primary"
-            />
-            <span>Enable WhatsApp enquiry button</span>
-          </label>
+          <div className="rounded-[10px] border border-border bg-surface-subtle/40 p-3.5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold text-text-primary">
+                {t("whatsappTitle")}
+              </span>
+              <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-surface-subtle text-text-secondary border border-border">
+                {t("optionalBadge")}
+              </span>
+            </div>
+
+            <label className="flex items-center gap-2.5 text-sm font-medium text-text-primary cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(config.ownerInputs?.whatsappEnabled)}
+                onChange={(e) =>
+                  updateConfig((prev) => ({
+                    ...prev,
+                    ownerInputs: {
+                      ...prev.ownerInputs,
+                      whatsappEnabled: e.target.checked,
+                    },
+                  }))
+                }
+                className="rounded border-border text-primary focus:ring-primary"
+              />
+              <span>{t("whatsappToggle")}</span>
+            </label>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="whatsapp-number-input"
+                  className="block text-sm font-medium text-text-primary"
+                >
+                  {t("whatsappNumber")}
+                </label>
+                {hasPhone && (
+                  <button
+                    type="button"
+                    onClick={handleUseBusinessPhone}
+                    className="text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+                  >
+                    {t("useBusinessPhone")}
+                  </button>
+                )}
+              </div>
+
+              <div className="flex gap-2">
+                <select
+                  aria-label="WhatsApp country code"
+                  value={waCountryCode}
+                  onChange={(e) =>
+                    handleWhatsAppChange(e.target.value, waLocalInput)
+                  }
+                  className="w-[92px] shrink-0 px-2 py-2.5 bg-surface border border-border rounded-[10px] text-xs font-medium text-text-primary focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                >
+                  {WHATSAPP_COUNTRY_CODES.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  id="whatsapp-number-input"
+                  type="tel"
+                  inputMode="tel"
+                  placeholder="98765 43210"
+                  value={waLocalInput}
+                  onChange={(e) =>
+                    handleWhatsAppChange(waCountryCode, e.target.value)
+                  }
+                  aria-invalid={Boolean(waError)}
+                  aria-describedby={waError ? "whatsapp-number-error" : "whatsapp-number-help"}
+                  className={`flex-1 min-w-0 px-3 py-2.5 bg-surface border rounded-[10px] text-sm text-text-primary placeholder:text-text-secondary/60 focus:outline-none focus:ring-2 ${
+                    waError
+                      ? "border-error focus:ring-error/20 focus:border-error"
+                      : "border-border focus:ring-primary/20 focus:border-primary"
+                  }`}
+                />
+              </div>
+
+              {waError ? (
+                <p
+                  id="whatsapp-number-error"
+                  role="alert"
+                  className="text-xs text-error font-medium leading-relaxed"
+                >
+                  {waError}
+                </p>
+              ) : (
+                <p
+                  id="whatsapp-number-help"
+                  className="text-xs text-text-secondary leading-relaxed"
+                >
+                  {config.ownerInputs?.whatsappEnabled && !storedWaValid
+                    ? "Enter a valid number with country code to show the WhatsApp button."
+                    : storedWaValid
+                      ? `Stored link format: +${config.ownerInputs?.whatsappNumber}`
+                      : "Enter a local number with the country code selected, or type +country code."}
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="whatsapp-message-input"
+                className="block text-sm font-medium text-text-primary"
+              >
+                Pre-filled message
+              </label>
+              <textarea
+                id="whatsapp-message-input"
+                rows={2}
+                maxLength={500}
+                placeholder={DEFAULT_WHATSAPP_MESSAGE}
+                value={
+                  config.ownerInputs?.whatsappMessage ?? DEFAULT_WHATSAPP_MESSAGE
+                }
+                onChange={(e) =>
+                  updateConfig((prev) => ({
+                    ...prev,
+                    ownerInputs: {
+                      ...prev.ownerInputs,
+                      whatsappMessage: e.target.value,
+                    },
+                  }))
+                }
+                className="w-full px-3 py-2 bg-surface border border-border rounded-[10px] text-sm text-text-primary placeholder:text-text-secondary/60 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-y"
+              />
+            </div>
+          </div>
+
           <Input
-            label="WhatsApp Number (with country code)"
-            placeholder="+91 98765 43210"
-            value={config.ownerInputs?.whatsappNumber ?? ""}
-            onChange={(e) =>
-              updateConfig((prev) => ({
-                ...prev,
-                ownerInputs: {
-                  ...prev.ownerInputs,
-                  whatsappNumber: e.target.value,
-                },
-              }))
-            }
-          />
-          <Input
-            label="Public Email (optional)"
+            label={t("publicEmailLabel")}
             placeholder="hello@business.com"
             value={config.ownerInputs?.email ?? ""}
             onChange={(e) =>
@@ -1640,6 +1912,48 @@ export function SiteEditorClient({
               }))
             }
           />
+
+          <div className="p-3.5 rounded-[12px] border border-border bg-surface space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold text-text-primary">
+                {t("enquiryTitle")}
+              </span>
+              <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-surface-subtle text-text-secondary border border-border">
+                {t("optionalBadge")}
+              </span>
+            </div>
+
+            <label className="flex items-center gap-2.5 text-sm font-medium text-text-primary cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(config.ownerInputs?.enquiryFormEnabled)}
+                onChange={(e) =>
+                  updateConfig((prev) => ({
+                    ...prev,
+                    ownerInputs: {
+                      ...prev.ownerInputs,
+                      enquiryFormEnabled: e.target.checked,
+                    },
+                  }))
+                }
+                className="rounded border-border text-primary focus:ring-primary"
+              />
+              <span>{t("enquiryToggle")}</span>
+            </label>
+
+            <p className="text-xs text-text-secondary leading-relaxed">
+              {t("enquiryHelpBeforeLink")}{" "}
+              <a
+                href="/enquiries"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary font-medium hover:underline"
+              >
+                {t("enquiryHelpLink")}
+              </a>{" "}
+              {t("enquiryHelpAfterLink")}
+            </p>
+          </div>
         </div>
       )}
 
@@ -1748,10 +2062,51 @@ export function SiteEditorClient({
         </div>
       )}
 
-      {(selectedSection === "hours" || selectedSection === "location") && (
+      {selectedSection === "hours" && (
         <p className="text-xs text-text-secondary leading-relaxed">
-          Opening hours and map coordinates sync directly from Google Places. You can hide this section in the left sidebar or add owner notes below.
+          Opening hours sync directly from Google Places. You can hide this section in the left sidebar or add owner notes below.
         </p>
+      )}
+
+      {selectedSection === "location" && (
+        <div className="space-y-3">
+          <p className="text-xs text-text-secondary leading-relaxed">
+            Map pin and directions sync directly from Google Places. You can hide this section in the left sidebar or add owner notes below.
+          </p>
+
+          <div className="rounded-[10px] border border-border bg-surface-subtle/40 p-3.5 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold text-text-primary">
+                Street View
+              </span>
+              <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-surface-subtle text-text-secondary border border-border">
+                {t("optionalBadge")}
+              </span>
+            </div>
+            <label className="flex items-center gap-2.5 text-sm font-medium text-text-primary cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(config.ownerInputs?.streetViewEnabled)}
+                onChange={(e) =>
+                  updateConfig((prev) => ({
+                    ...prev,
+                    ownerInputs: {
+                      ...prev.ownerInputs,
+                      streetViewEnabled: e.target.checked,
+                    },
+                  }))
+                }
+                className="rounded border-border text-primary focus:ring-primary"
+              />
+              <span>{t("streetViewToggle")}</span>
+            </label>
+            <p className="text-xs text-text-secondary leading-relaxed">
+              {place.location
+                ? "Displays a Google Street View panorama beside your map when available for this listing."
+                : "Street View requires coordinates from Google Places."}
+            </p>
+          </div>
+        </div>
       )}
 
       {isCustomSectionId(selectedSection) &&

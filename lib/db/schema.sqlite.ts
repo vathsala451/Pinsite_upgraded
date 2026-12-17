@@ -32,6 +32,7 @@ export const users = sqliteTable("users", {
   billingCycle: text("billing_cycle", { enum: ["monthly", "annual"] })
     .notNull()
     .default("monthly"),
+  preferredLocale: text("preferred_locale"),
   createdAt: integer("created_at", { mode: "number" }).notNull(),
   lastLoginAt: integer("last_login_at", { mode: "number" }).notNull(),
   updatedAt: integer("updated_at", { mode: "number" }),
@@ -40,7 +41,7 @@ export const users = sqliteTable("users", {
 export const usageEvents = sqliteTable("usage_events", {
   id: text("id").primaryKey(),
   userId: text("user_id").notNull(),
-  kind: text("kind", { enum: ["generation"] }).notNull(),
+  kind: text("kind", { enum: ["generation", "translation"] }).notNull(),
   createdAt: integer("created_at", { mode: "number" }).notNull(),
 });
 
@@ -74,5 +75,22 @@ export const jobs = sqliteTable("jobs", {
     .default("pending"),
   step: text("step").notNull().default("found"),
   error: text("error"),
+  createdAt: integer("created_at", { mode: "number" }).notNull(),
+});
+
+export const enquiries = sqliteTable("enquiries", {
+  id: text("id").primaryKey(),
+  siteId: text("site_id")
+    .notNull()
+    .references(() => sites.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  phone: text("phone"),
+  email: text("email"),
+  message: text("message").notNull(),
+  preferredDate: text("preferred_date"),
+  language: text("language").notNull().default("en"),
+  isRead: integer("is_read", { mode: "boolean" }).notNull().default(false),
+  emailStatus: text("email_status").notNull().default("pending"),
+  emailError: text("email_error"),
   createdAt: integer("created_at", { mode: "number" }).notNull(),
 });

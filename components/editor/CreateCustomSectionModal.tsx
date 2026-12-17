@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Plus, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Modal } from "@/components/ui/Modal";
 import { Input } from "@/components/ui/Input";
 import type { CustomSection, CustomSectionLayout } from "@/lib/ai/schema";
@@ -16,28 +17,28 @@ interface CreateCustomSectionModalProps {
 
 const LAYOUT_OPTIONS: Array<{
   layout: CustomSectionLayout;
-  label: string;
-  description: string;
+  labelKey: string;
+  descKey: string;
 }> = [
   {
     layout: "banner",
-    label: "Hero / Callout Banner",
-    description: "Bold accent banner with headline, copy & button",
+    labelKey: "layoutBannerLabel",
+    descKey: "layoutBannerDesc",
   },
   {
     layout: "cards",
-    label: "Highlight Cards",
-    description: "Multi-card grid for features, perks, or steps",
+    labelKey: "layoutCardsLabel",
+    descKey: "layoutCardsDesc",
   },
   {
     layout: "text",
-    label: "Text Block",
-    description: "Clean editorial section with eyebrow & body",
+    labelKey: "layoutTextLabel",
+    descKey: "layoutTextDesc",
   },
   {
     layout: "faq",
-    label: "FAQ / Q&A List",
-    description: "Expandable questions, policies, or visitor info",
+    labelKey: "layoutFaqLabel",
+    descKey: "layoutFaqDesc",
   },
 ];
 
@@ -46,6 +47,7 @@ export function CreateCustomSectionModal({
   onClose,
   onCreate,
 }: CreateCustomSectionModalProps) {
+  const t = useTranslations("Editor.customModal");
   const [name, setName] = React.useState("");
   const [layout, setLayout] = React.useState<CustomSectionLayout>("banner");
   const [eyebrow, setEyebrow] = React.useState("");
@@ -89,11 +91,11 @@ export function CreateCustomSectionModal({
     const cleanHeading = heading.trim();
 
     if (!cleanName) {
-      setError("Give your section a name (e.g. Our Doctors or Special Offers).");
+      setError(t("errNoName"));
       return;
     }
     if (!cleanHeading) {
-      setError("Enter a heading for this section.");
+      setError(t("errNoHeading"));
       return;
     }
 
@@ -109,11 +111,7 @@ export function CreateCustomSectionModal({
       : undefined;
 
     if (hasItems && (!cleanItems || cleanItems.length === 0)) {
-      setError(
-        layout === "faq"
-          ? "Add at least one question."
-          : "Add at least one card title."
-      );
+      setError(layout === "faq" ? t("errNoQuestion") : t("errNoCard"));
       return;
     }
 
@@ -142,7 +140,7 @@ export function CreateCustomSectionModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Create custom section"
+      title={t("title")}
       maxWidthClass="max-w-xl"
     >
       <form
@@ -159,8 +157,8 @@ export function CreateCustomSectionModal({
         )}
 
         <Input
-          label="Section name (shown in your Sections list)"
-          placeholder="e.g. Our Doctors, Special Offers, Visitor Guide"
+          label={t("nameLabel")}
+          placeholder={t("namePlaceholder")}
           maxLength={60}
           required
           value={name}
@@ -172,7 +170,7 @@ export function CreateCustomSectionModal({
 
         <div className="space-y-1.5">
           <label className="block text-sm font-medium text-text-primary">
-            Section type
+            {t("typeLabel")}
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {LAYOUT_OPTIONS.map((opt) => {
@@ -189,10 +187,10 @@ export function CreateCustomSectionModal({
                   }`}
                 >
                   <p className="text-xs font-semibold text-text-primary">
-                    {opt.label}
+                    {t(opt.labelKey)}
                   </p>
                   <p className="text-[11px] text-text-secondary mt-0.5 leading-snug">
-                    {opt.description}
+                    {t(opt.descKey)}
                   </p>
                 </button>
               );
@@ -202,8 +200,8 @@ export function CreateCustomSectionModal({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Input
-            label="Small label / eyebrow (optional)"
-            placeholder="e.g. Featured"
+            label={t("eyebrowLabel")}
+            placeholder={t("eyebrowPlaceholder")}
             maxLength={60}
             value={eyebrow}
             onChange={(e) => setEyebrow(e.target.value)}
@@ -213,7 +211,7 @@ export function CreateCustomSectionModal({
               htmlFor="custom-placement"
               className="block text-sm font-medium text-text-primary"
             >
-              Place section
+              {t("placementLabel")}
             </label>
             <select
               id="custom-placement"
@@ -223,16 +221,16 @@ export function CreateCustomSectionModal({
               }
               className="w-full px-3 py-2.5 bg-surface border border-border rounded-[10px] text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
             >
-              <option value="before_contact">Before Contact (recommended)</option>
-              <option value="after_hero">Right after Hero</option>
-              <option value="bottom">At the bottom</option>
+              <option value="before_contact">{t("placementBeforeContact")}</option>
+              <option value="after_hero">{t("placementAfterHero")}</option>
+              <option value="bottom">{t("placementBottom")}</option>
             </select>
           </div>
         </div>
 
         <Input
-          label="Section heading"
-          placeholder="e.g. Meet our specialists"
+          label={t("headingLabel")}
+          placeholder={t("headingPlaceholder")}
           maxLength={120}
           required
           value={heading}
@@ -247,7 +245,7 @@ export function CreateCustomSectionModal({
             htmlFor="custom-body"
             className="block text-sm font-medium text-text-primary"
           >
-            Description / body copy (optional)
+            {t("bodyLabel")}
           </label>
           <textarea
             id="custom-body"
@@ -255,7 +253,7 @@ export function CreateCustomSectionModal({
             maxLength={1200}
             value={body}
             onChange={(e) => setBody(e.target.value)}
-            placeholder="Add details visitors should see in this section..."
+            placeholder={t("bodyPlaceholder")}
             className="w-full px-3 py-2 bg-surface border border-border rounded-[10px] text-sm text-text-primary placeholder:text-text-secondary/65 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-y"
           />
         </div>
@@ -263,15 +261,15 @@ export function CreateCustomSectionModal({
         {layout !== "faq" && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-border">
             <Input
-              label="Button label (optional)"
-              placeholder="e.g. Call now"
+              label={t("ctaLabelLabel")}
+              placeholder={t("ctaLabelPlaceholder")}
               maxLength={48}
               value={ctaLabel}
               onChange={(e) => setCtaLabel(e.target.value)}
             />
             <Input
-              label="Button link (optional)"
-              placeholder="https://... or tel:+91..."
+              label={t("ctaHrefLabel")}
+              placeholder="https://... / tel:+91..."
               maxLength={300}
               value={ctaHref}
               onChange={(e) => setCtaHref(e.target.value)}
@@ -283,7 +281,7 @@ export function CreateCustomSectionModal({
           <div className="space-y-2.5 pt-2 border-t border-border">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-text-primary">
-                {layout === "faq" ? "Questions & answers" : "Highlight cards"}
+                {layout === "faq" ? t("faqListHeading") : t("cardsListHeading")}
               </span>
               <button
                 type="button"
@@ -294,7 +292,7 @@ export function CreateCustomSectionModal({
                 className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1 disabled:opacity-50"
               >
                 <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
-                Add {layout === "faq" ? "question" : "card"}
+                {layout === "faq" ? t("addQuestion") : t("addCard")}
               </button>
             </div>
 
@@ -317,8 +315,8 @@ export function CreateCustomSectionModal({
                     }
                     placeholder={
                       layout === "faq"
-                        ? `Question ${idx + 1}...`
-                        : `Card ${idx + 1} title...`
+                        ? t("questionPlaceholder", { num: idx + 1 })
+                        : t("cardPlaceholder", { num: idx + 1 })
                     }
                     className="flex-1 px-2.5 py-1.5 bg-surface border border-border rounded-lg text-xs font-medium text-text-primary focus:outline-none focus:border-primary"
                   />
@@ -328,7 +326,7 @@ export function CreateCustomSectionModal({
                       onClick={() =>
                         setItems((prev) => prev.filter((_, i) => i !== idx))
                       }
-                      aria-label="Remove item"
+                      aria-label={t("removeItem")}
                       className="p-1.5 rounded text-error hover:bg-error-tint"
                     >
                       <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -347,7 +345,7 @@ export function CreateCustomSectionModal({
                     )
                   }
                   placeholder={
-                    layout === "faq" ? "Answer..." : "Short description..."
+                    layout === "faq" ? t("answerPlaceholder") : t("shortDescPlaceholder")
                   }
                   className="w-full px-2.5 py-1.5 bg-surface border border-border rounded-lg text-xs text-text-primary focus:outline-none focus:border-primary resize-none"
                 />
@@ -362,13 +360,13 @@ export function CreateCustomSectionModal({
             onClick={onClose}
             className="px-4 py-2 rounded-[10px] border border-border bg-surface text-sm font-medium text-text-primary hover:bg-surface-subtle transition-colors"
           >
-            Cancel
+            {t("cancel")}
           </button>
           <button
             type="submit"
             className="px-5 py-2 rounded-[10px] bg-primary text-white text-sm font-semibold hover:bg-primary-hover transition-colors"
           >
-            Create section
+            {t("createBtn")}
           </button>
         </div>
       </form>

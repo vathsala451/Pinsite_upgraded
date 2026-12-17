@@ -12,6 +12,7 @@ import {
   Search,
   Star,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
@@ -24,13 +25,6 @@ interface SelectBusinessClientProps {
   template?: string;
 }
 
-const STEPS = [
-  { num: 1, label: "Find business" },
-  { num: 2, label: "Generate" },
-  { num: 3, label: "Edit" },
-  { num: 4, label: "Publish" },
-];
-
 function formatDistance(meters?: number): string | null {
   if (typeof meters !== "number") return null;
   if (meters < 1000) return `${meters} m away`;
@@ -42,62 +36,69 @@ export function SelectBusinessClient({
   template,
 }: SelectBusinessClientProps) {
   const router = useRouter();
+  const t = useTranslations("Select");
   const [searchInput, setSearchInput] = React.useState(initialQuery);
   const [loading, setLoading] = React.useState(Boolean(initialQuery.trim()));
   const [error, setError] = React.useState<string | null>(null);
   const [candidates, setCandidates] = React.useState<ResolveCandidate[]>([]);
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
 
-  const runResolve = React.useCallback(async (q: string) => {
-    const trimmed = q.trim();
-    if (!trimmed) {
-      setCandidates([]);
-      setError(null);
-      setLoading(false);
-      return;
-    }
+  const steps = [
+    { num: 1, label: t("step1") },
+    { num: 2, label: t("step2") },
+    { num: 3, label: t("step3") },
+    { num: 4, label: t("step4") },
+  ];
 
-    setLoading(true);
-    setError(null);
-
-    try {
-      const res = await fetch("/api/resolve", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: trimmed }),
-      });
-
-      const data = (await res.json()) as {
-        ok: boolean;
-        candidates?: ResolveCandidate[];
-        error?: string;
-      };
-
-      if (res.status === 401) {
-        window.location.href = `/signin?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
-        return;
-      }
-
-      if (!res.ok || !data.ok) {
+  const runResolve = React.useCallback(
+    async (q: string) => {
+      const trimmed = q.trim();
+      if (!trimmed) {
         setCandidates([]);
-        setError(data.error || "Unable to find matching businesses.");
+        setError(null);
+        setLoading(false);
         return;
       }
 
-      const list = data.candidates ?? [];
-      setCandidates(list);
-      setSelectedId(list[0]?.placeId ?? null);
-    } catch (err) {
-      setCandidates([]);
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Network error while contacting Google Places."
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+      setLoading(true);
+      setError(null);
+
+      try {
+        const res = await fetch("/api/resolve", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: trimmed }),
+        });
+
+        const data = (await res.json()) as {
+          ok: boolean;
+          candidates?: ResolveCandidate[];
+          error?: string;
+        };
+
+        if (res.status === 401) {
+          window.location.href = `/signin?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+          return;
+        }
+
+        if (!res.ok || !data.ok) {
+          setCandidates([]);
+          setError(data.error || t("errGeneric"));
+          return;
+        }
+
+        const list = data.candidates ?? [];
+        setCandidates(list);
+        setSelectedId(list[0]?.placeId ?? null);
+      } catch (err) {
+        setCandidates([]);
+        setError(err instanceof Error ? err.message : t("errNetwork"));
+      } finally {
+        setLoading(false);
+      }
+    },
+    [t]
+  );
 
   React.useEffect(() => {
     setSearchInput(initialQuery);
@@ -108,7 +109,7 @@ export function SelectBusinessClient({
     e.preventDefault();
     const trimmed = searchInput.trim();
     if (!trimmed) {
-      setError("Enter a Google Maps link or business name.");
+      setError(t("errEmpty"));
       return;
     }
     router.push(
@@ -130,16 +131,16 @@ export function SelectBusinessClient({
           href="/"
           className="inline-flex items-center gap-2 text-sm font-medium text-text-secondary hover:text-text-primary transition-colors"
         >
-          <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
-          Back to search
+          <ArrowLeft className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+          <span>{t("backToSearch")}</span>
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
           <Chip variant="teal" pill className="uppercase tracking-wider">
-            Step 1 of 4
+            {t("stepBadge")}
           </Chip>
-          <div className="hidden md:flex items-center gap-2 text-xs text-text-secondary ml-2">
-            {STEPS.map((s, idx) => (
+          <div className="hidden md:flex flex-wrap items-center gap-2 text-xs text-text-secondary ml-2">
+            {steps.map((s, idx) => (
               <React.Fragment key={s.num}>
                 <span
                   className={
@@ -148,9 +149,9 @@ export function SelectBusinessClient({
                       : "text-text-secondary"
                   }
                 >
-                  {s.num} {s.label}
+                  {s.label}
                 </span>
-                {idx < STEPS.length - 1 && <span className="text-border">/</span>}
+                {idx < steps.length - 1 && <span className="text-border">/</span>}
               </React.Fragment>
             ))}
           </div>
@@ -159,13 +160,9 @@ export function SelectBusinessClient({
 
       {/* Title */}
       <div className="space-y-2">
-        <h1 className="text-headline-xl text-text-primary">
-          Is this your business?
-        </h1>
+        <h1 className="text-headline-xl text-text-primary">{t("heading")}</h1>
         <p className="text-base text-text-secondary">
-          {candidates.length === 1
-            ? "Confirm your business below to fetch details and build your website."
-            : "We found locations matching your query. Select the right one to build your website."}
+          {candidates.length === 1 ? t("subtitleSingle") : t("subtitleMultiple")}
         </p>
       </div>
 
@@ -196,9 +193,7 @@ export function SelectBusinessClient({
             strokeWidth={1.5}
           />
           <div className="space-y-1">
-            <h2 className="text-sm font-semibold text-error">
-              Could not resolve business
-            </h2>
+            <h2 className="text-sm font-semibold text-error">{t("errTitle")}</h2>
             <p className="text-sm text-text-primary">{error}</p>
           </div>
         </div>
@@ -275,7 +270,9 @@ export function SelectBusinessClient({
                           {candidate.rating.toFixed(1)}
                           {typeof candidate.userRatingCount === "number" && (
                             <span className="font-normal text-text-secondary">
-                              ({candidate.userRatingCount} reviews)
+                              {t("reviewsCount", {
+                                count: candidate.userRatingCount,
+                              })}
                             </span>
                           )}
                         </span>
@@ -290,14 +287,14 @@ export function SelectBusinessClient({
 
                 <Button
                   variant={isPrimaryBtn ? "primary" : "secondary"}
-                  className="w-full sm:w-auto shrink-0"
+                  className="w-full sm:w-auto shrink-0 whitespace-nowrap"
                   onClick={(e) => {
                     e.stopPropagation();
                     handleSelectCandidate(candidate.placeId);
                   }}
                 >
-                  <span>Select</span>
-                  <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+                  <span>{t("selectBtn")}</span>
+                  <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                 </Button>
               </div>
             );
@@ -311,7 +308,7 @@ export function SelectBusinessClient({
           htmlFor="search-again-input"
           className="text-sm font-medium text-text-primary"
         >
-          None of these? Search again
+          {t("searchAgainLabel")}
         </label>
         <form onSubmit={handleSearchAgain} className="flex flex-col sm:flex-row gap-3">
           <div className="flex-1">
@@ -319,12 +316,12 @@ export function SelectBusinessClient({
               id="search-again-input"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Paste Google Maps link or enter exact business name & city..."
+              placeholder={t("searchAgainPlaceholder")}
               leadingIcon={<Search className="w-4 h-4" strokeWidth={1.5} />}
             />
           </div>
-          <Button type="submit" variant="secondary" className="shrink-0">
-            Search
+          <Button type="submit" variant="secondary" className="shrink-0 whitespace-nowrap">
+            {t("searchBtn")}
           </Button>
         </form>
       </div>

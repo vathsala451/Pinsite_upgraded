@@ -1,7 +1,11 @@
 import type { SectionId, WebsiteConfig } from "@/lib/ai/schema";
 import { resolveSpec, type TemplateSpec } from "@/lib/templates/registry";
 import { resolveCopy, type CopyDefaults } from "@/lib/site/copy";
+import { buildWhatsAppUrl, normalizeWhatsAppNumber } from "@/lib/site/whatsapp";
 import type { PlaceDetails } from "@/lib/places/types";
+import type { SiteLocale } from "@/lib/site/languages";
+import { formatDisplayDigits } from "@/lib/site/numerals";
+import { getSiteStrings, type SiteStringTable } from "@/lib/site/strings";
 import {
   computeOpenNow,
   groupOpeningHours,
@@ -52,6 +56,8 @@ export interface TemplateData {
   websiteUri?: string;
   whatsappHref: string | null;
   emailHref: string | null;
+  enquiryFormEnabled: boolean;
+  siteSlug?: string;
   openNow: boolean | null;
   hours: GroupedHoursRow[];
   todayLine: string | null;
@@ -66,6 +72,10 @@ export interface TemplateData {
   primaryCta: { label: string; href: string; external: boolean };
   basePath?: string;
   previewQuery?: boolean;
+  siteLocale: SiteLocale;
+  availableLocales: SiteLocale[];
+  strings: SiteStringTable;
+  useLocalNumerals: boolean;
   onNavigatePage?: (page: RestaurantPage) => void;
   onSelectSection?: (id: SectionId) => void;
   onUploadGalleryClick?: () => void;
@@ -74,9 +84,12 @@ export interface TemplateData {
 export interface BuildTemplateDataInput {
   place: PlaceDetails;
   config: WebsiteConfig;
+  siteSlug?: string;
   sampleImageUrls?: string[];
   basePath?: string;
   previewQuery?: boolean;
+  siteLocale?: SiteLocale;
+  availableLocales?: SiteLocale[];
   onNavigatePage?: (page: RestaurantPage) => void;
   onSelectSection?: (id: SectionId) => void;
   onUploadGalleryClick?: () => void;
@@ -84,17 +97,27 @@ export interface BuildTemplateDataInput {
 
 export function buildTemplateData(input: BuildTemplateDataInput): TemplateData {
   const { place, config, sampleImageUrls } = input;
+  const siteLocale: SiteLocale = input.siteLocale ?? "en";
+  const availableLocales: SiteLocale[] = input.availableLocales ?? ["en"];
+  const strings = getSiteStrings(siteLocale, config.template);
   const spec = resolveSpec(config.template!, config.themeVariant);
   const accent = config.theme.accent || spec.accent;
+  const useLocalNumerals = Boolean(config.ownerInputs?.useLocalNumerals);
 
   const phone =
     place.nationalPhoneNumber || place.internationalPhoneNumber || "";
   const telHref = phone ? `tel:${phone.replace(/[^+\d]/g, "")}` : null;
   const directionsUrl = buildDirectionsUrl(place);
   const owner = config.ownerInputs;
-  const waDigits = (owner?.whatsappNumber || "").replace(/[^\d]/g, "");
+  const waCheck = owner?.whatsappNumber?.trim()
+    ? normalizeWhatsAppNumber(owner.whatsappNumber, {
+        storedCountryCode: owner.whatsappCountryCode,
+      })
+    : null;
   const whatsappHref =
-    owner?.whatsappEnabled && waDigits ? `https://wa.me/${waDigits}` : null;
+    owner?.whatsappEnabled && waCheck?.ok
+      ? buildWhatsAppUrl(waCheck.digits, owner.whatsappMessage)
+      : null;
   const email = owner?.email?.trim();
   const emailHref = email ? `mailto:${email}` : null;
 
@@ -138,10 +161,19 @@ export function buildTemplateData(input: BuildTemplateDataInput): TemplateData {
     photoUrl: s.photoUrl || null,
   }));
 
-  const hours = groupOpeningHours(place.regularOpeningHours);
+  const hoursRaw = groupOpeningHours(place.regularOpeningHours);
+  const hours = useLocalNumerals
+    ? hoursRaw.map((row) => ({
+        days: row.days,
+        hours: formatDisplayDigits(row.hours, siteLocale, true),
+      }))
+    : hoursRaw;
   const wd = place.regularOpeningHours?.weekdayDescriptions;
   const todayRaw = Array.isArray(wd) ? wd[(new Date().getDay() + 6) % 7] : null;
-  const todayLine = todayRaw ? todayRaw.slice(todayRaw.indexOf(":") + 1).trim() : null;
+  const todayRawLine = todayRaw ? todayRaw.slice(todayRaw.indexOf(":") + 1).trim() : null;
+  const todayLine = todayRawLine
+    ? formatDisplayDigits(todayRawLine, siteLocale, useLocalNumerals)
+    : null;
 
   const action = config.hero.primaryCta.action;
   const primaryCta =
@@ -152,8 +184,8 @@ export function buildTemplateData(input: BuildTemplateDataInput): TemplateData {
         : action === "whatsapp" && whatsappHref
           ? { label: config.hero.primaryCta.label, href: whatsappHref, external: true }
           : telHref
-            ? { label: "Call now", href: telHref, external: false }
-            : { label: "Get directions", href: directionsUrl, external: true };
+            ? { label: strings.actions.callNow, href: telHref, external: false }
+            : { label: strings.actions.directions, href: directionsUrl, external: true };
 
   return {
     place,
@@ -173,6 +205,8 @@ export function buildTemplateData(input: BuildTemplateDataInput): TemplateData {
     websiteUri: place.websiteUri,
     whatsappHref,
     emailHref,
+    enquiryFormEnabled: Boolean(owner?.enquiryFormEnabled),
+    siteSlug: input.siteSlug,
     openNow: computeOpenNow(place.regularOpeningHours),
     hours,
     todayLine,
@@ -187,6 +221,10 @@ export function buildTemplateData(input: BuildTemplateDataInput): TemplateData {
     primaryCta,
     basePath: input.basePath,
     previewQuery: input.previewQuery,
+    siteLocale,
+    availableLocales,
+    strings,
+    useLocalNumerals,
     onNavigatePage: input.onNavigatePage,
     onSelectSection: input.onSelectSection,
     onUploadGalleryClick: input.onUploadGalleryClick,

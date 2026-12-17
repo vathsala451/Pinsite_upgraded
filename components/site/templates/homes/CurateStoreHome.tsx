@@ -1,7 +1,7 @@
 "use client";
 
 import type { TemplateData } from "../data";
-import { HighlightsHead, Btn, DirectionsCta, OpenBadge, PageLink, Photo, Sel, SectionTitle, Wrap, headingStyle } from "../ui";
+import { HighlightsHead, Btn, DirectionsCta, OpenBadge, PageLink, Photo, Sel, SectionTitle, WhatsAppCta, Wrap, headingStyle } from "../ui";
 import { HomeSections } from "./common";
 
 function hero(d: TemplateData) {
@@ -15,6 +15,9 @@ function hero(d: TemplateData) {
           <p className="md:col-span-5 text-lg opacity-80 leading-relaxed">{d.config.hero.subheadline}</p>
           <div className="md:col-span-7 flex flex-wrap gap-3 md:justify-end">
             <Btn d={d} href={d.primaryCta.href} external={d.primaryCta.external}>{d.primaryCta.label}</Btn>
+            {d.whatsappHref && d.primaryCta.href !== d.whatsappHref && (
+              <WhatsAppCta d={d} />
+            )}
             <DirectionsCta d={d} />
           </div>
         </div>

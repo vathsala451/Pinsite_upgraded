@@ -1,9 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { Check, Mail, MessageCircle, Star } from "lucide-react";
+import { Check, Mail, Star } from "lucide-react";
 import type { BuiltinSectionId, CustomSection } from "@/lib/ai/schema";
 import { CustomSectionBlock } from "../../CustomSectionBlock";
+import { EnquiryForm } from "../../EnquiryForm";
 import type { TemplateData } from "../data";
 import {
   DirectionsCta,
@@ -18,6 +19,8 @@ import {
   ReviewCard,
   Sel,
   SectionTitle,
+  WhatsAppCta,
+  WhatsAppIcon,
   Wrap,
   btnRadius,
   cardRadius,
@@ -43,7 +46,7 @@ export function DefaultAbout(d: TemplateData) {
           <Photo d={d} src={d.aboutUrl} alt={`${d.name} interior`} className={`w-full aspect-[4/3] ${cardRadius[d.spec.radius]}`} />
         )}
         <div className={d.aboutUrl ? "" : "md:col-span-2 max-w-3xl"}>
-          <SectionTitle d={d} sid="about" eyebrow="About" title={d.config.about.heading} />
+          <SectionTitle d={d} sid="about" eyebrow={d.strings.headings.about} title={d.config.about.heading} />
           <p className="mt-5 leading-relaxed opacity-85 whitespace-pre-line">{d.config.about.body}</p>
         </div>
       </Wrap>
@@ -115,7 +118,7 @@ export function DefaultGallery(d: TemplateData) {
     <Sel d={d} id="gallery" className="py-16 sm:py-24">
       <Wrap>
         <div className="flex items-end justify-between gap-4 mb-8">
-          <SectionTitle d={d} sid="gallery" eyebrow="Gallery" title="A look inside" />
+          <SectionTitle d={d} sid="gallery" eyebrow={d.strings.headings.gallery} title={d.strings.headings.galleryDefaultTitle} />
           {d.gallery.length > 6 && (
             <PageLink d={d} page="gallery" className="text-sm font-semibold underline shrink-0" style={{ color: d.accent }}>
               View all
@@ -139,7 +142,7 @@ export function DefaultReviews(d: TemplateData) {
     <Sel d={d} id="reviews" className="py-16 sm:py-24" style={{ backgroundColor: d.spec.palette.surfaceAlt }}>
       <Wrap>
         <div className="flex items-end justify-between gap-4 mb-10">
-          <SectionTitle d={d} sid="reviews" eyebrow="Google reviews" title="What people say" />
+          <SectionTitle d={d} sid="reviews" eyebrow={d.siteLocale === "en" ? "Google reviews" : d.strings.headings.reviews} title={d.strings.headings.reviewsDefaultTitle} />
           {d.reviews.length > 3 && (
             <PageLink d={d} page="reviews" className="text-sm font-semibold underline shrink-0" style={{ color: d.accent }}>
               Read more
@@ -162,7 +165,7 @@ export function DefaultHours(d: TemplateData) {
     <Sel d={d} id="hours" className="py-16 sm:py-20">
       <Wrap className="grid md:grid-cols-2 gap-10 items-start">
         <div>
-          <SectionTitle d={d} sid="hours" eyebrow="Opening hours" title="When to visit" />
+          <SectionTitle d={d} sid="hours" eyebrow={d.strings.headings.hours} title={d.strings.headings.hoursDefaultTitle} />
           <div className="mt-4"><OpenBadge d={d} /></div>
         </div>
         <div className={`border p-6 ${cardRadius[d.spec.radius]}`} style={surfaceCard(d)}>
@@ -177,13 +180,13 @@ export function DefaultLocation(d: TemplateData) {
   if (!d.address && !d.place.location) return null;
   return (
     <Sel d={d} id="location" className="py-16 sm:py-20" style={{ backgroundColor: d.spec.palette.surfaceAlt }}>
-      <Wrap className="grid md:grid-cols-5 gap-8 items-stretch">
+      <Wrap className="grid md:grid-cols-5 gap-8 items-start">
         <div className="md:col-span-2 flex flex-col justify-center gap-5">
-          <SectionTitle d={d} sid="location" eyebrow="Find us" title="Location" />
+          <SectionTitle d={d} sid="location" eyebrow={d.strings.headings.visitUs} title={d.strings.headings.location} />
           {d.address && <p className="opacity-85">{d.address}</p>}
           <div><DirectionsCta d={d} /></div>
         </div>
-        <MapEmbed d={d} className={`md:col-span-3 h-72 md:h-full min-h-[280px] ${cardRadius[d.spec.radius]}`} />
+        <MapEmbed d={d} heightClass="h-[280px] sm:h-[320px]" className="md:col-span-3" />
       </Wrap>
     </Sel>
   );
@@ -201,18 +204,55 @@ export function DefaultContact(d: TemplateData) {
         )}
         <div className="flex flex-wrap justify-center gap-3">
           {d.telHref && (
-            <a href={d.telHref} className="px-6 py-3 text-sm font-semibold" style={{ backgroundColor: d.onAccent, color: d.accent, borderRadius: d.spec.radius === "pill" ? 999 : d.spec.radius === "none" ? 0 : 10 }}>
-              Call {d.phone}
+            <a href={d.telHref} className="px-6 py-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-current" style={{ backgroundColor: d.onAccent, color: d.accent, borderRadius: d.spec.radius === "pill" ? 999 : d.spec.radius === "none" ? 0 : 10 }}>
+              {d.strings.actions.call} {d.phone}
             </a>
           )}
-          <a href={d.directionsUrl} target="_blank" rel="noopener noreferrer" className="px-6 py-3 text-sm font-semibold border" style={{ borderColor: d.onAccent, borderRadius: d.spec.radius === "pill" ? 999 : d.spec.radius === "none" ? 0 : 10 }}>
-            {d.t("contact", { cta: "Directions" }).cta}
+          {d.whatsappHref && (
+            <a
+              href={d.whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={d.strings.actions.chatOnWhatsapp}
+              className="px-6 py-3 text-sm font-semibold border inline-flex items-center gap-2 transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-current"
+              style={{ borderColor: d.onAccent, borderRadius: d.spec.radius === "pill" ? 999 : d.spec.radius === "none" ? 0 : 10 }}
+            >
+              <WhatsAppIcon className="w-4 h-4 shrink-0" />
+              <span>{d.strings.actions.whatsappLabel}</span>
+            </a>
+          )}
+          <a href={d.directionsUrl} target="_blank" rel="noopener noreferrer" className="px-6 py-3 text-sm font-semibold border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-current" style={{ borderColor: d.onAccent, borderRadius: d.spec.radius === "pill" ? 999 : d.spec.radius === "none" ? 0 : 10 }}>
+            {d.t("contact", { cta: d.strings.actions.directions }).cta}
           </a>
         </div>
-        <div className="mt-5 flex flex-wrap justify-center gap-5 text-sm">
-          {d.whatsappHref && <a href={d.whatsappHref} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 underline"><MessageCircle className="w-4 h-4" strokeWidth={1.5} />WhatsApp</a>}
-          {d.emailHref && <a href={d.emailHref} className="inline-flex items-center gap-1.5 underline"><Mail className="w-4 h-4" strokeWidth={1.5} />Email</a>}
-        </div>
+        {d.emailHref && (
+          <div className="mt-5 flex flex-wrap justify-center gap-5 text-sm">
+            <a href={d.emailHref} className="inline-flex items-center gap-1.5 underline"><Mail className="w-4 h-4" strokeWidth={1.5} />Email</a>
+          </div>
+        )}
+        {d.enquiryFormEnabled && (
+          <div className="mt-10 max-w-xl mx-auto">
+            <EnquiryForm
+              siteSlug={d.siteSlug}
+              category={d.config.category}
+              businessName={d.name}
+              phone={d.phone}
+              telHref={d.telHref}
+              locale={d.siteLocale}
+              theme={{
+                surface: d.spec.palette.surface,
+                surfaceAlt: d.spec.palette.surfaceAlt,
+                text: d.spec.palette.text,
+                muted: d.spec.palette.muted,
+                border: d.spec.palette.border,
+                accent: d.accent,
+                onAccent: d.onAccent,
+                radiusClass: cardRadius[d.spec.radius],
+                btnRadiusClass: btnRadius[d.spec.radius],
+              }}
+            />
+          </div>
+        )}
       </Wrap>
     </Sel>
   );
@@ -253,7 +293,13 @@ export function AltHero(d: TemplateData) {
             {d.heroEyebrow && <Eyebrow d={d}>{d.heroEyebrow}</Eyebrow>}
             <h1 className={`text-5xl sm:text-7xl ${h1}`} style={headingStyle(d)}>{d.config.hero.headline}</h1>
             <p className="text-lg sm:text-xl opacity-90 max-w-xl leading-relaxed">{d.config.hero.subheadline}</p>
-            <div className="flex flex-wrap gap-3 pt-1"><PrimaryCta d={d} /><DirectionsCta d={d} /></div>
+            <div className="flex flex-wrap gap-3 pt-1">
+              <PrimaryCta d={d} />
+              {d.whatsappHref && d.primaryCta.href !== d.whatsappHref && (
+                <WhatsAppCta d={d} onDark={hasImg} />
+              )}
+              <DirectionsCta d={d} />
+            </div>
             <div className="flex flex-wrap items-center gap-4 pt-2"><RatingChip d={d} light={hasImg} /><OpenBadge d={d} className="opacity-90" /></div>
           </div>
         </Wrap>
@@ -269,7 +315,13 @@ export function AltHero(d: TemplateData) {
             {d.heroEyebrow && <Eyebrow d={d}>{d.heroEyebrow}</Eyebrow>}
             <h1 className={`text-5xl sm:text-7xl ${h1}`} style={headingStyle(d)}>{d.config.hero.headline}</h1>
             <p className="text-lg opacity-80 max-w-xl mx-auto leading-relaxed">{d.config.hero.subheadline}</p>
-            <div className="flex flex-wrap justify-center gap-3 pt-1"><PrimaryCta d={d} /><DirectionsCta d={d} /></div>
+            <div className="flex flex-wrap justify-center gap-3 pt-1">
+              <PrimaryCta d={d} />
+              {d.whatsappHref && d.primaryCta.href !== d.whatsappHref && (
+                <WhatsAppCta d={d} />
+              )}
+              <DirectionsCta d={d} />
+            </div>
             <div className="flex flex-wrap justify-center items-center gap-4"><RatingChip d={d} /><OpenBadge d={d} className="opacity-80" /></div>
           </div>
           <Photo d={d} src={d.heroUrl} alt={d.name} className={`mt-12 w-full aspect-[16/8] ${cardRadius[d.spec.radius]}`} />
@@ -288,7 +340,13 @@ export function AltHero(d: TemplateData) {
             {d.heroEyebrow && <Eyebrow d={d}>{d.heroEyebrow}</Eyebrow>}
             <h1 className={`text-4xl sm:text-6xl ${h1}`} style={headingStyle(d)}>{d.config.hero.headline}</h1>
             <p className="text-lg opacity-80 leading-relaxed">{d.config.hero.subheadline}</p>
-            <div className="flex flex-wrap gap-3 pt-1"><PrimaryCta d={d} /><DirectionsCta d={d} /></div>
+            <div className="flex flex-wrap gap-3 pt-1">
+              <PrimaryCta d={d} />
+              {d.whatsappHref && d.primaryCta.href !== d.whatsappHref && (
+                <WhatsAppCta d={d} />
+              )}
+              <DirectionsCta d={d} />
+            </div>
             <div className="flex flex-wrap items-center gap-4"><RatingChip d={d} /><OpenBadge d={d} className="opacity-80" /></div>
           </div>
         </div>

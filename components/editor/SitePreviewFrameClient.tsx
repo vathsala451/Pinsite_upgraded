@@ -5,6 +5,12 @@ import { SiteRenderer } from "@/components/site/SiteRenderer";
 import type { RestaurantPage } from "@/components/site/restaurant/types";
 import type { WebsiteConfig } from "@/lib/ai/schema";
 import type { PlaceDetails } from "@/lib/places/types";
+import {
+  resolveLocalizedPlace,
+  resolveLocalizedWebsiteConfig,
+  SITE_LOCALES,
+  type SiteLocale,
+} from "@/lib/site/languages";
 
 interface SitePreviewFrameClientProps {
   place: PlaceDetails;
@@ -17,18 +23,26 @@ export function SitePreviewFrameClient({
 }: SitePreviewFrameClientProps) {
   const [config, setConfig] = React.useState<WebsiteConfig>(initialConfig);
   const [activePage, setActivePage] = React.useState<RestaurantPage>("home");
+  const [previewLocale, setPreviewLocale] = React.useState<SiteLocale>("en");
 
   React.useEffect(() => {
     function handleMessage(event: MessageEvent) {
       if (event.origin !== window.location.origin) return;
       const data = event.data as
-        | { type?: string; config?: WebsiteConfig; page?: RestaurantPage }
+        | {
+            type?: string;
+            config?: WebsiteConfig;
+            page?: RestaurantPage;
+            locale?: SiteLocale;
+          }
         | undefined;
       if (!data?.type) return;
       if (data.type === "PINSITE_CONFIG_UPDATE" && data.config) {
         setConfig(data.config);
       } else if (data.type === "PINSITE_SET_PAGE" && data.page) {
         setActivePage(data.page);
+      } else if (data.type === "PINSITE_PREVIEW_LOCALE" && data.locale) {
+        setPreviewLocale(data.locale);
       }
     }
 
@@ -37,11 +51,26 @@ export function SitePreviewFrameClient({
     return () => window.removeEventListener("message", handleMessage);
   }, []);
 
+  const localizedConfig = React.useMemo(
+    () => resolveLocalizedWebsiteConfig(config, previewLocale),
+    [config, previewLocale]
+  );
+  const localizedPlace = React.useMemo(
+    () => resolveLocalizedPlace(place, config, previewLocale),
+    [place, config, previewLocale]
+  );
+  const availableLocales = React.useMemo<SiteLocale[]>(
+    () => [...SITE_LOCALES],
+    []
+  );
+
   return (
     <SiteRenderer
-      place={place}
-      config={config}
+      place={localizedPlace}
+      config={localizedConfig}
       activePage={activePage}
+      siteLocale={previewLocale}
+      availableLocales={availableLocales}
       onNavigatePage={(page) => {
         setActivePage(page);
         window.scrollTo({ top: 0 });

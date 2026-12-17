@@ -1,5 +1,6 @@
 import type { WebsiteConfig } from "@/lib/ai/schema";
 import type { PlaceDetails, PlacePhoto, PlaceReview } from "@/lib/places/types";
+export { buildDirectionsUrl, buildOpenInMapsUrl } from "@/lib/site/maps";
 
 export type RestaurantPage =
   | "home"
@@ -43,27 +44,6 @@ export function getPhotoUrl(
     return sampleUrls[idx];
   }
   return null;
-}
-
-export function buildDirectionsUrl(place: PlaceDetails): string {
-  if (place.googleMapsUri) return place.googleMapsUri;
-  if (place.location) {
-    return `https://www.google.com/maps/search/?api=1&query=${place.location.latitude},${place.location.longitude}`;
-  }
-  const q = [place.displayName?.text, place.formattedAddress]
-    .filter(Boolean)
-    .join(" ");
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
-}
-
-export function buildEmbedMapUrl(place: PlaceDetails): string {
-  if (place.location) {
-    return `https://maps.google.com/maps?q=${place.location.latitude},${place.location.longitude}&z=16&output=embed`;
-  }
-  const q = [place.displayName?.text, place.formattedAddress]
-    .filter(Boolean)
-    .join(" ");
-  return `https://maps.google.com/maps?q=${encodeURIComponent(q)}&z=15&output=embed`;
 }
 
 export function getContrastText(hex: string): string {
@@ -125,7 +105,14 @@ export function getVisibleRestaurantPages(
 export function parseRestaurantPage(raw?: string): RestaurantPage | null {
   if (!raw) return "home";
   const norm = raw.toLowerCase();
-  if (norm === "rooms" || norm === "treatments" || norm === "services") {
+  if (
+    norm === "rooms" ||
+    norm === "treatments" ||
+    norm === "services" ||
+    norm === "programs" ||
+    norm === "collection" ||
+    norm === "practice-areas"
+  ) {
     return "menu";
   }
   if (

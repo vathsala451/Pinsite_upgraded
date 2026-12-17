@@ -1,7 +1,7 @@
 "use client";
 
 import type { TemplateData } from "../data";
-import { Btn, DirectionsCta, OpenBadge, PageLink, Photo, RatingLine, Sel, SectionTitle, Wrap, headingStyle, HighlightsHead } from "../ui";
+import { Btn, DirectionsCta, OpenBadge, PageLink, Photo, RatingLine, Sel, SectionTitle, WhatsAppCta, Wrap, headingStyle, HighlightsHead } from "../ui";
 import { HomeSections } from "./common";
 
 function hero(d: TemplateData) {
@@ -18,6 +18,9 @@ function hero(d: TemplateData) {
           <p className="mt-6 max-w-xl text-lg opacity-80">{d.config.hero.subheadline}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Btn d={d} href={d.primaryCta.href} external={d.primaryCta.external} className="uppercase tracking-wider">{d.primaryCta.label}</Btn>
+            {d.whatsappHref && d.primaryCta.href !== d.whatsappHref && (
+              <WhatsAppCta d={d} onDark className="uppercase tracking-wider" />
+            )}
             <DirectionsCta d={d} onDark className="uppercase tracking-wider" />
           </div>
         </Wrap>

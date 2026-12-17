@@ -1,0 +1,78 @@
+{
+  "note": "Stage 4A translation tracking for Kannada (kn), Hindi (hi), Tamil (ta), and Telugu (te). Machine-written drafts are flagged until reviewed by a native speaker (and legal counsel for Privacy.*).",
+  "locales": {
+    "en": { "status": "source", "namespaces": "*" },
+    "kn": {
+      "status": "needs native review",
+      "namespaces": {
+        "LanguageSwitcher": "needs native review",
+        "Header": "needs native review",
+        "Footer": "needs native review",
+        "UserMenu": "needs native review",
+        "Landing": "needs native review",
+        "SignIn": "needs native review",
+        "Sites": "needs native review",
+        "Enquiries": "needs native review",
+        "Settings": "needs native review",
+        "Select": "needs native review",
+        "Generate": "needs native review",
+        "Editor": "needs native review",
+        "Privacy": "needs native legal review (auto-translated draft flagged in UI; English governs)"
+      }
+    },
+    "hi": {
+      "status": "needs native review",
+      "namespaces": {
+        "LanguageSwitcher": "needs native review",
+        "Header": "needs native review",
+        "Footer": "needs native review",
+        "UserMenu": "needs native review",
+        "Landing": "needs native review",
+        "SignIn": "needs native review",
+        "Sites": "needs native review",
+        "Enquiries": "needs native review",
+        "Settings": "needs native review",
+        "Select": "needs native review",
+        "Generate": "needs native review",
+        "Editor": "needs native review",
+        "Privacy": "needs native legal review (auto-translated draft flagged in UI; English governs)"
+      }
+    },
+    "ta": {
+      "status": "needs native review",
+      "namespaces": {
+        "LanguageSwitcher": "needs native review",
+        "Header": "needs native review",
+        "Footer": "needs native review",
+        "UserMenu": "needs native review",
+        "Landing": "needs native review",
+        "SignIn": "needs native review",
+        "Sites": "needs native review",
+        "Enquiries": "needs native review",
+        "Settings": "needs native review",
+        "Select": "needs native review",
+        "Generate": "needs native review",
+        "Editor": "needs native review",
+        "Privacy": "needs native legal review (auto-translated draft flagged in UI; English governs)"
+      }
+    },
+    "te": {
+      "status": "needs native review",
+      "namespaces": {
+        "LanguageSwitcher": "needs native review",
+        "Header": "needs native review",
+        "Footer": "needs native review",
+        "UserMenu": "needs native review",
+        "Landing": "needs native review",
+        "SignIn": "needs native review",
+        "Sites": "needs native review",
+        "Enquiries": "needs native review",
+        "Settings": "needs native review",
+        "Select": "needs native review",
+        "Generate": "needs native review",
+        "Editor": "needs native review",
+        "Privacy": "needs native legal review (auto-translated draft flagged in UI; English governs)"
+      }
+    }
+  }
+}

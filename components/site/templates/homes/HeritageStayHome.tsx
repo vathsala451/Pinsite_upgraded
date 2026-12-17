@@ -2,7 +2,7 @@
 
 import { MapPin, Phone } from "lucide-react";
 import type { TemplateData } from "../data";
-import { Btn, Eyebrow, Photo, ReviewCard, Sel, SectionTitle, Wrap, cardRadius, headingStyle, HighlightsHead } from "../ui";
+import { Btn, Eyebrow, Photo, ReviewCard, Sel, SectionTitle, WhatsAppCta, Wrap, cardRadius, headingStyle, HighlightsHead } from "../ui";
 import { HomeSections } from "./common";
 
 function hero(d: TemplateData) {
@@ -18,9 +18,18 @@ function hero(d: TemplateData) {
           </h1>
           <span className="block w-16 h-px" style={{ backgroundColor: d.accent }} />
           <p className="max-w-xl text-lg opacity-90">{d.config.hero.subheadline}</p>
-          <Btn d={d} href={d.primaryCta.href} external={d.primaryCta.external} variant="outline" onDark>
-            {d.primaryCta.label}
-          </Btn>
+          {d.whatsappHref && d.primaryCta.href !== d.whatsappHref ? (
+            <div className="flex flex-wrap justify-center gap-3">
+              <Btn d={d} href={d.primaryCta.href} external={d.primaryCta.external} variant="outline" onDark>
+                {d.primaryCta.label}
+              </Btn>
+              <WhatsAppCta d={d} onDark label="WhatsApp to enquire" />
+            </div>
+          ) : (
+            <Btn d={d} href={d.primaryCta.href} external={d.primaryCta.external} variant="outline" onDark>
+              {d.primaryCta.label}
+            </Btn>
+          )}
         </div>
       </div>
       <Wrap className="relative -mt-12">
@@ -48,7 +57,14 @@ function services(d: TemplateData) {
                 <p className="text-sm tracking-[0.2em] mb-3" style={{ color: d.accent }}>{String(i + 1).padStart(2, "0")}</p>
                 <h3 className={`text-3xl sm:text-4xl mb-4 ${d.spec.headingClass}`} style={headingStyle(d)}>{s.name}</h3>
                 {s.description && <p className="opacity-80 leading-relaxed mb-6">{s.description}</p>}
-                {d.telHref && <Btn d={d} href={d.telHref} variant="outline">{d.spec.offerings.action}</Btn>}
+                {d.whatsappHref ? (
+                  <div className="flex flex-wrap gap-3">
+                    {d.telHref && <Btn d={d} href={d.telHref} variant="outline">{d.spec.offerings.action}</Btn>}
+                    <WhatsAppCta d={d} label="WhatsApp to enquire" />
+                  </div>
+                ) : (
+                  d.telHref && <Btn d={d} href={d.telHref} variant="outline">{d.spec.offerings.action}</Btn>
+                )}
               </div>
             </article>
           ))}

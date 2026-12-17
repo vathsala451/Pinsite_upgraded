@@ -14,6 +14,8 @@ export async function GET() {
     storage: supabaseStorage ? "supabase" : "local",
     integrations: {
       googlePlaces: status.googlePlacesConfigured,
+      googleMapsEmbed: status.googleMapsEmbedConfigured,
+      enquiryEmail: status.enquiryEmailReady,
       openAi: status.openAiConfigured,
       gemini: status.geminiConfigured,
       aiReady: status.aiProvider !== "none",

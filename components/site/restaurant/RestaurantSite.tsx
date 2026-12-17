@@ -3,7 +3,10 @@
 import * as React from "react";
 import type { SectionId, WebsiteConfig } from "@/lib/ai/schema";
 import type { PlaceDetails } from "@/lib/places/types";
+import type { SiteLocale } from "@/lib/site/languages";
+import { getSiteStrings } from "@/lib/site/strings";
 import { computeOpenNow, groupOpeningHours } from "@/lib/site/hours";
+import { buildWhatsAppUrl, normalizeWhatsAppNumber } from "@/lib/site/whatsapp";
 import { CATEGORY_THEMES, getFontPairClass } from "../themes";
 import {
   RestaurantFooter,
@@ -30,9 +33,12 @@ import {
 export interface RestaurantSiteProps {
   place: PlaceDetails;
   config: WebsiteConfig;
+  siteSlug?: string;
   activePage?: RestaurantPage;
   basePath?: string;
   previewQuery?: boolean;
+  siteLocale?: SiteLocale;
+  availableLocales?: SiteLocale[];
   sampleImageUrls?: string[];
   onNavigatePage?: (page: RestaurantPage) => void;
   onSelectSection?: (sectionId: SectionId) => void;
@@ -42,9 +48,12 @@ export interface RestaurantSiteProps {
 export function RestaurantSite({
   place,
   config,
+  siteSlug,
   activePage = "home",
   basePath,
   previewQuery,
+  siteLocale = "en",
+  availableLocales = ["en"],
   sampleImageUrls,
   onNavigatePage,
   onSelectSection,
@@ -70,13 +79,18 @@ export function RestaurantSite({
   const telHref = phone ? `tel:${phone.replace(/[^+\d]/g, "")}` : null;
   const directionsUrl = buildDirectionsUrl(place);
   const websiteUri = place.websiteUri;
+  const waCheck = config.ownerInputs?.whatsappNumber?.trim()
+    ? normalizeWhatsAppNumber(config.ownerInputs.whatsappNumber, {
+        storedCountryCode: config.ownerInputs.whatsappCountryCode,
+      })
+    : null;
   const whatsappEnabled = Boolean(
-    config.ownerInputs?.whatsappEnabled && config.ownerInputs?.whatsappNumber
+    config.ownerInputs?.whatsappEnabled && waCheck?.ok
   );
-  const whatsappDigits = (config.ownerInputs?.whatsappNumber || "").replace(
-    /[^\d]/g,
-    ""
-  );
+  const whatsappDigits = waCheck?.ok ? waCheck.digits : "";
+  const whatsappHref = whatsappEnabled
+    ? buildWhatsAppUrl(whatsappDigits, config.ownerInputs?.whatsappMessage)
+    : null;
   const ownerEmail = config.ownerInputs?.email?.trim() || "";
 
   const openNow = computeOpenNow(place.regularOpeningHours);
@@ -122,6 +136,7 @@ export function RestaurantSite({
     galleryItems.length,
     realReviews.length
   );
+  const strings = getSiteStrings(siteLocale, config.template);
 
   const resolvedPage: RestaurantPage = visiblePages.includes(activePage)
     ? activePage
@@ -134,6 +149,9 @@ export function RestaurantSite({
   const sharedProps = {
     place,
     config,
+    strings,
+    siteLocale,
+    siteSlug,
     businessName,
     address,
     phone,
@@ -141,6 +159,7 @@ export function RestaurantSite({
     directionsUrl,
     whatsappEnabled,
     whatsappDigits,
+    whatsappHref,
     ownerEmail,
     websiteUri,
     openNow,
@@ -162,6 +181,7 @@ export function RestaurantSite({
 
   return (
     <div
+      data-site-lang={siteLocale}
       className={`min-h-screen flex flex-col ${fonts.body} pb-16 md:pb-0`}
       style={{ backgroundColor: themeSpec.bg, color: themeSpec.text }}
     >
@@ -169,11 +189,16 @@ export function RestaurantSite({
         businessName={businessName}
         visiblePages={visiblePages}
         activePage={resolvedPage}
+        siteSlug={siteSlug}
+        siteLocale={siteLocale}
+        availableLocales={availableLocales}
         basePath={basePath}
         previewQuery={previewQuery}
         onNavigatePage={onNavigatePage}
         telHref={telHref}
+        whatsappHref={whatsappHref}
         directionsUrl={directionsUrl}
+        strings={strings}
         accent={accent}
         accentText={accentText}
         fontHeading={fonts.heading}
@@ -197,6 +222,7 @@ export function RestaurantSite({
         websiteUri={websiteUri}
         directionsUrl={directionsUrl}
         groupedHours={groupedHours}
+        strings={strings}
         accent={accent}
         accentText={accentText}
         fontHeading={fonts.heading}
@@ -211,7 +237,9 @@ export function RestaurantSite({
 
       <RestaurantMobileBottomBar
         telHref={telHref}
+        whatsappHref={whatsappHref}
         directionsUrl={directionsUrl}
+        strings={strings}
         accent={accent}
         accentText={accentText}
       />

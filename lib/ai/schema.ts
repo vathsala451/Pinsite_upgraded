@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { BusinessCategory, PlaceDetails } from "../places/types.ts";
+import { normalizeWhatsAppNumber } from "../site/whatsapp.ts";
 import { TEMPLATE_IDS } from "../templates/ids.ts";
 
 export const BusinessCategorySchema = z.enum([
@@ -134,6 +135,65 @@ export const SectionCopySchema = z.object({
 
 export type SectionCopy = z.infer<typeof SectionCopySchema>;
 
+export const SiteAdditionalLocaleSchema = z.enum(["kn", "hi", "ta", "te", "de", "fr"]);
+
+export const TranslatedHighlightSchema = z.object({
+  label: z.string().max(120).optional(),
+  description: z.string().max(320).optional(),
+});
+
+export const TranslatedServiceSchema = z.object({
+  name: z.string().max(120).optional(),
+  description: z.string().max(320).optional(),
+});
+
+export const TranslatedCustomSectionItemSchema = z.object({
+  title: z.string().max(160).optional(),
+  description: z.string().max(500).optional(),
+});
+
+export const TranslatedCustomSectionSchema = z.object({
+  id: CustomSectionIdSchema,
+  eyebrow: z.string().max(80).optional(),
+  heading: z.string().max(160).optional(),
+  body: z.string().max(1500).optional(),
+  ctaLabel: z.string().max(64).optional(),
+  items: z.array(TranslatedCustomSectionItemSchema).max(12).optional(),
+});
+
+export const TranslatedPolicySchema = z.object({
+  question: z.string().max(180).optional(),
+  answer: z.string().max(600).optional(),
+});
+
+export const SiteTranslationSchema = z.object({
+  enabled: z.boolean().default(false),
+  reviewed: z.boolean().default(false),
+  sourceHash: z.string().max(32).optional(),
+  translatedAt: z.number().int().optional(),
+  reviewedAt: z.number().int().optional(),
+  seoTitle: z.string().max(160).optional(),
+  seoDescription: z.string().max(320).optional(),
+  businessName: z.string().max(160).optional(),
+  categoryLabel: z.string().max(120).optional(),
+  formattedAddress: z.string().max(300).optional(),
+  shortAddress: z.string().max(240).optional(),
+  reviews: z.array(z.string().max(2000)).max(20).optional(),
+  heroHeadline: z.string().max(160).optional(),
+  heroSubheadline: z.string().max(400).optional(),
+  heroPrimaryCtaLabel: z.string().max(64).optional(),
+  aboutHeading: z.string().max(160).optional(),
+  aboutBody: z.string().max(1000).optional(),
+  highlights: z.array(TranslatedHighlightSchema).max(8).optional(),
+  services: z.array(TranslatedServiceSchema).max(12).optional(),
+  copy: z.record(z.string().max(30), SectionCopySchema).optional(),
+  customSections: z.array(TranslatedCustomSectionSchema).max(12).optional(),
+  policies: z.array(TranslatedPolicySchema).max(20).optional(),
+  whatsappMessage: z.string().max(500).optional(),
+});
+
+export type SiteTranslation = z.infer<typeof SiteTranslationSchema>;
+
 export const WebsiteConfigSchema = z.object({
   category: BusinessCategorySchema,
   template: z.enum(TEMPLATE_IDS).optional(),
@@ -174,7 +234,15 @@ export const WebsiteConfigSchema = z.object({
   ownerInputs: z
     .object({
       whatsappEnabled: z.boolean().optional(),
+      whatsappCountryCode: z
+        .string()
+        .regex(/^\d{1,4}$/)
+        .optional(),
       whatsappNumber: z.string().max(40).optional(),
+      whatsappMessage: z.string().max(500).optional(),
+      streetViewEnabled: z.boolean().optional(),
+      enquiryFormEnabled: z.boolean().optional(),
+      useLocalNumerals: z.boolean().optional(),
       email: z.string().max(120).optional(),
       notes: z.record(z.string(), z.string()).optional(),
       policies: z.array(OwnerPolicyItemSchema).optional(),
@@ -185,6 +253,30 @@ export const WebsiteConfigSchema = z.object({
       aboutPhotoRemoved: z.boolean().optional(),
     })
     .optional(),
+  translations: z
+    .object({
+      kn: SiteTranslationSchema.optional(),
+      hi: SiteTranslationSchema.optional(),
+      ta: SiteTranslationSchema.optional(),
+      te: SiteTranslationSchema.optional(),
+      de: SiteTranslationSchema.optional(),
+      fr: SiteTranslationSchema.optional(),
+    })
+    .optional(),
+}).superRefine((val, ctx) => {
+  const rawNumber = val.ownerInputs?.whatsappNumber?.trim();
+  if (rawNumber) {
+    const check = normalizeWhatsAppNumber(rawNumber, {
+      storedCountryCode: val.ownerInputs?.whatsappCountryCode,
+    });
+    if (!check.ok) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["ownerInputs", "whatsappNumber"],
+        message: check.error,
+      });
+    }
+  }
 });
 
 export type WebsiteConfig = z.infer<typeof WebsiteConfigSchema>;
@@ -356,6 +448,16 @@ export function sanitizeWebsiteConfig(
     }
   }
 
+  const rawWa = config.ownerInputs?.whatsappNumber?.trim();
+  const waCheck = rawWa
+    ? normalizeWhatsAppNumber(rawWa, {
+        storedCountryCode: config.ownerInputs?.whatsappCountryCode,
+      })
+    : null;
+  const hasValidWhatsApp = Boolean(
+    config.ownerInputs?.whatsappEnabled && waCheck?.ok
+  );
+
   // Validate primary CTA action against real place data
   let action = config.hero.primaryCta.action;
   let label = config.hero.primaryCta.label;
@@ -365,7 +467,7 @@ export function sanitizeWebsiteConfig(
   } else if (action === "link" && !hasWebsite) {
     action = hasPhone ? "call" : "directions";
     label = hasPhone ? "Call now" : "Get directions";
-  } else if (action === "whatsapp" && !config.ownerInputs?.whatsappEnabled) {
+  } else if (action === "whatsapp" && !hasValidWhatsApp) {
     action = hasPhone ? "call" : "directions";
     label = hasPhone ? "Call now" : "Get directions";
   }
@@ -411,6 +513,16 @@ export function sanitizeWebsiteConfig(
 
   const category = categoryOverride ?? config.category;
 
+  const nextOwnerInputs = config.ownerInputs
+    ? {
+        ...config.ownerInputs,
+        ...(waCheck?.ok ? { whatsappNumber: waCheck.digits } : {}),
+        ...(config.ownerInputs.whatsappMessage !== undefined
+          ? { whatsappMessage: config.ownerInputs.whatsappMessage.trim() }
+          : {}),
+      }
+    : undefined;
+
   return {
     ...config,
     category,
@@ -424,6 +536,7 @@ export function sanitizeWebsiteConfig(
     reviews,
     sectionsOrder,
     hiddenSections,
+    ...(nextOwnerInputs ? { ownerInputs: nextOwnerInputs } : {}),
     ...(customSections.length > 0 ? { customSections } : { customSections: undefined }),
   };
 }

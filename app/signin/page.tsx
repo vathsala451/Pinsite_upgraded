@@ -1,37 +1,41 @@
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { SignInForm } from "@/components/auth/SignInForm";
 import { Footer } from "@/components/layout/Footer";
 import { BrandMark } from "@/components/ui/BrandMark";
+import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
 import { isGoogleAuthConfigured } from "@/lib/auth/google";
 import { getCurrentUser, safeNextPath } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
-
-const ERRORS: Record<string, string> = {
-  not_configured:
-    "Google sign-in isn't configured yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to .env, or continue with email below.",
-  cancelled: "Sign-in was cancelled. You can try again whenever you're ready.",
-  state: "That sign-in link expired. Please try again.",
-  failed: "We couldn't complete Google sign-in. Please try again.",
-};
 
 export default async function SignInPage({
   searchParams,
 }: {
   searchParams: Promise<{ next?: string; error?: string }>;
 }) {
-  const { next, error } = await searchParams;
+  const [{ next, error }, user, t] = await Promise.all([
+    searchParams,
+    getCurrentUser(),
+    getTranslations("SignIn"),
+  ]);
   const nextPath = safeNextPath(next);
-  const user = await getCurrentUser();
   if (user) redirect(nextPath);
 
   const configured = isGoogleAuthConfigured();
-  const message = error ? (ERRORS[error] ?? ERRORS.failed ?? null) : null;
+  const errorMap: Record<string, string> = {
+    not_configured: t("errNotConfigured"),
+    cancelled: t("errCancelled"),
+    state: t("errState"),
+    failed: t("errFailed"),
+  };
+  const message = error ? (errorMap[error] ?? errorMap.failed ?? null) : null;
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
-      <header className="h-16 border-b border-border bg-surface flex items-center px-4 sm:px-6 lg:px-12">
+      <header className="h-16 border-b border-border bg-surface flex items-center justify-between px-4 sm:px-6 lg:px-12">
         <BrandMark href="/" size="sm" />
+        <LanguageSwitcher variant="header" />
       </header>
       <main className="flex-1 flex items-center justify-center px-4 py-16">
         <SignInForm

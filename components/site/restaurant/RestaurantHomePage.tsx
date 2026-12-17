@@ -7,6 +7,7 @@ import {
   ArrowRight,
   Clock,
   MapPin,
+  MessageCircle,
   Navigation,
   Phone,
   ShoppingBag,
@@ -15,11 +16,12 @@ import {
   Utensils,
 } from "lucide-react";
 import type { SectionId, WebsiteConfig } from "@/lib/ai/schema";
+import { getSiteStrings, type SiteStringTable } from "@/lib/site/strings";
 import { CustomSectionBlock } from "../CustomSectionBlock";
+import { GoogleMapCard } from "../GoogleMapCard";
 import type { GroupedHoursRow } from "@/lib/site/hours";
 import type { PlaceDetails } from "@/lib/places/types";
 import {
-  buildEmbedMapUrl,
   buildPageHref,
   type GalleryEntry,
   type RestaurantPage,
@@ -29,10 +31,12 @@ import {
 interface RestaurantHomePageProps {
   place: PlaceDetails;
   config: WebsiteConfig;
+  strings?: SiteStringTable;
   businessName: string;
   address: string;
   phone: string;
   telHref: string | null;
+  whatsappHref?: string | null;
   directionsUrl: string;
   openNow: boolean | null;
   groupedHours: GroupedHoursRow[];
@@ -63,10 +67,12 @@ function getHighlightIcon(label: string) {
 export function RestaurantHomePage({
   place,
   config,
+  strings: stringsProp,
   businessName,
   address,
   phone,
   telHref,
+  whatsappHref,
   directionsUrl,
   openNow,
   groupedHours,
@@ -81,6 +87,7 @@ export function RestaurantHomePage({
   onNavigatePage,
   onSelectSection,
 }: RestaurantHomePageProps) {
+  const strings = stringsProp ?? getSiteStrings("en");
   const hidden = new Set(config.hiddenSections);
   const hasMenu = config.services.length > 0;
   const customMap = new Map<string, NonNullable<typeof config.customSections>[number]>(
@@ -119,7 +126,7 @@ export function RestaurantHomePage({
     infoItems.push({
       key: "hours",
       icon: <Clock className="w-5 h-5 shrink-0" style={{ color: labelAccent }} strokeWidth={1.5} />,
-      title: openNow === null ? "Hours" : openNow ? "Open now" : "Closed now",
+      title: openNow === null ? strings.headings.hours : openNow ? strings.status.openNow : strings.status.closedNow,
       detail: groupedHours[0] ? `${groupedHours[0].days}: ${groupedHours[0].hours}` : undefined,
       isOpen: openNow === true,
     });
@@ -129,10 +136,13 @@ export function RestaurantHomePage({
     infoItems.push({
       key: "rating",
       icon: <Star className="w-5 h-5 shrink-0" style={{ color: labelAccent }} strokeWidth={1.5} />,
-      title: `${place.rating.toFixed(1)} stars`,
+      title: `${place.rating.toFixed(1)}`,
       detail: place.userRatingCount
-        ? `${place.userRatingCount.toLocaleString()} Google reviews`
-        : "Google rating",
+        ? strings.status.reviewsCount.replace(
+            "{count}",
+            place.userRatingCount.toLocaleString()
+          )
+        : strings.status.googleRating,
     });
   }
 
@@ -140,7 +150,7 @@ export function RestaurantHomePage({
     infoItems.push({
       key: "phone",
       icon: <Phone className="w-5 h-5 shrink-0" style={{ color: labelAccent }} strokeWidth={1.5} />,
-      title: "Call Us",
+      title: strings.actions.callNow,
       detail: phone,
       href: telHref,
     });
@@ -150,7 +160,7 @@ export function RestaurantHomePage({
     infoItems.push({
       key: "location",
       icon: <MapPin className="w-5 h-5 shrink-0" style={{ color: labelAccent }} strokeWidth={1.5} />,
-      title: "Location",
+      title: strings.headings.location,
       detail: shortAddress,
       href: directionsUrl,
     });
@@ -259,7 +269,7 @@ export function RestaurantHomePage({
                 <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-2">
                   {hasMenu ? (
                     renderMenuNavAction(
-                      "View menu",
+                      strings.actions.viewMenu,
                       "px-7 py-3.5 rounded-lg text-sm font-semibold inline-flex items-center justify-center gap-2 transition-opacity hover:opacity-90",
                       { backgroundColor: accent, color: accentText }
                     )
@@ -302,7 +312,20 @@ export function RestaurantHomePage({
                       className="px-7 py-3.5 rounded-lg text-sm font-semibold border border-white/70 text-white hover:bg-white/10 transition-colors inline-flex items-center justify-center gap-2"
                     >
                       <Navigation className="w-4 h-4" strokeWidth={1.5} />
-                      <span>Get directions</span>
+                      <span>{strings.actions.directions}</span>
+                    </a>
+                  )}
+                  {whatsappHref && (
+                    <a
+                      href={whatsappHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={strings.actions.chatOnWhatsapp}
+                      onClick={(e) => e.stopPropagation()}
+                      className="px-7 py-3.5 rounded-lg text-sm font-semibold border border-white/70 text-white hover:bg-white/10 transition-colors inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                    >
+                      <MessageCircle className="w-4 h-4" strokeWidth={1.5} />
+                      <span>{strings.actions.whatsappLabel}</span>
                     </a>
                   )}
                 </div>
@@ -403,10 +426,10 @@ export function RestaurantHomePage({
                 className="text-xs font-semibold uppercase tracking-widest block"
                 style={{ color: labelAccent }}
               >
-                Our Specialties
+                {strings.headings.services}
               </span>
               <h2 className={`${fontHeading} text-2xl sm:text-3xl font-semibold text-[#1D1B1B]`}>
-                {copyText(config.copy, "services", "title", "Popular dishes")}
+                {copyText(config.copy, "services", "title", strings.headings.services)}
               </h2>
             </div>
 
@@ -420,7 +443,7 @@ export function RestaurantHomePage({
                 className="text-sm font-medium inline-flex items-center gap-1.5 hover:underline self-start sm:self-auto"
                 style={{ color: labelAccent }}
               >
-                <span>View full menu</span>
+                <span>{strings.actions.viewMenu}</span>
                 <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
               </button>
             ) : (
@@ -429,7 +452,7 @@ export function RestaurantHomePage({
                 className="text-sm font-medium inline-flex items-center gap-1.5 hover:underline self-start sm:self-auto"
                 style={{ color: labelAccent }}
               >
-                <span>View full menu</span>
+                <span>{strings.actions.viewMenu}</span>
                 <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
               </Link>
             )}
@@ -488,10 +511,10 @@ export function RestaurantHomePage({
                 className="text-xs font-semibold uppercase tracking-widest block"
                 style={{ color: labelAccent }}
               >
-                Testimonials
+                {strings.headings.reviews}
               </span>
               <h2 className={`${fontHeading} text-2xl sm:text-3xl font-semibold text-[#1D1B1B]`}>
-                {copyText(config.copy, "reviews", "title", "What our guests say")}
+                {copyText(config.copy, "reviews", "title", strings.headings.reviews)}
               </h2>
             </div>
 
@@ -505,7 +528,7 @@ export function RestaurantHomePage({
                 className="text-sm font-medium inline-flex items-center gap-1.5 hover:underline self-start sm:self-auto"
                 style={{ color: labelAccent }}
               >
-                <span>All reviews</span>
+                <span>{strings.nav.reviews}</span>
                 <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
               </button>
             ) : (
@@ -514,7 +537,7 @@ export function RestaurantHomePage({
                 className="text-sm font-medium inline-flex items-center gap-1.5 hover:underline self-start sm:self-auto"
                 style={{ color: labelAccent }}
               >
-                <span>All reviews</span>
+                <span>{strings.nav.reviews}</span>
                 <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
               </Link>
             )}
@@ -601,10 +624,10 @@ export function RestaurantHomePage({
                   className="text-xs font-semibold uppercase tracking-widest block"
                   style={{ color: labelAccent }}
                 >
-                  Find Us
+                  {strings.headings.location}
                 </span>
                 <h2 className={`${fontHeading} text-2xl sm:text-3xl font-semibold text-[#1D1B1B]`}>
-                  {copyText(config.copy, "location", "title", "Visit our restaurant")}
+                  {copyText(config.copy, "location", "title", strings.headings.visitUs)}
                 </h2>
               </div>
 
@@ -637,17 +660,35 @@ export function RestaurantHomePage({
                   style={{ backgroundColor: accent, color: accentText }}
                 >
                   <Navigation className="w-4 h-4" strokeWidth={1.5} />
-                  <span>Get directions</span>
+                  <span>{strings.actions.directions}</span>
                 </a>
               </div>
             </div>
 
-            <div className="min-h-[320px] lg:min-h-[380px] border-t lg:border-t-0 lg:border-l border-[#E8DDD0]">
-              <iframe
-                title={`Map for ${businessName}`}
-                src={buildEmbedMapUrl(place)}
-                referrerPolicy="no-referrer-when-downgrade"
-                className="w-full h-full min-h-[320px] border-0"
+            <div className="p-4 sm:p-6 border-t lg:border-t-0 lg:border-l border-[#E8DDD0]">
+              <GoogleMapCard
+                place={place}
+                businessName={businessName}
+                address={address}
+                streetViewEnabled={Boolean(config.ownerInputs?.streetViewEnabled)}
+                heightClass="h-[280px] sm:h-[320px]"
+                labels={{
+                  openInMaps: strings.actions.openInMaps,
+                  directions: strings.actions.directions,
+                  fallbackNotice: strings.status.mapFallbackNotice,
+                  streetViewTitle: strings.actions.streetViewTitle,
+                }}
+                theme={{
+                  surface: "#FFFFFF",
+                  surfaceAlt: "#FBF7F2",
+                  text: "#1D1B1B",
+                  muted: "#4E4541",
+                  border: "#E8DDD0",
+                  accent,
+                  onAccent: accentText,
+                  radiusClass: "rounded-xl",
+                  btnRadiusClass: "rounded-lg",
+                }}
               />
             </div>
           </div>

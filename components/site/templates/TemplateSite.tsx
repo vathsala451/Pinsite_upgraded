@@ -4,19 +4,24 @@ import * as React from "react";
 import { Menu, Navigation, Phone, X } from "lucide-react";
 import type { SectionId, WebsiteConfig } from "@/lib/ai/schema";
 import type { PlaceDetails } from "@/lib/places/types";
+import type { SiteLocale } from "@/lib/site/languages";
 import type { RestaurantPage } from "../restaurant/types";
+import { SiteLanguageSwitcher } from "../SiteLanguageSwitcher";
 import { buildTemplateData, type TemplateData } from "./data";
 import { TemplateSubPage } from "./SubPages";
 import { HOMES } from "./homes";
-import { PageLink, btnRadius, headingStyle, pageLabel } from "./ui";
+import { PageLink, WhatsAppIcon, btnRadius, headingStyle, pageLabel, withScriptFontFallback } from "./ui";
 import { HoursList } from "./ui";
 
 export interface TemplateSiteProps {
   place: PlaceDetails;
   config: WebsiteConfig;
+  siteSlug?: string;
   activePage?: RestaurantPage;
   basePath?: string;
   previewQuery?: boolean;
+  siteLocale?: SiteLocale;
+  availableLocales?: SiteLocale[];
   sampleImageUrls?: string[];
   onNavigatePage?: (page: RestaurantPage) => void;
   onSelectSection?: (id: SectionId) => void;
@@ -36,7 +41,7 @@ function Header({ d, active }: { d: TemplateData; active: RestaurantPage }) {
   const variant = HEADER_VARIANT[d.spec.id] ?? "bar";
   const dark = d.spec.mode === "dark";
   const navClass = (page: RestaurantPage) =>
-    `text-sm transition-opacity ${page === active ? "font-semibold" : "opacity-70 hover:opacity-100"} ${
+    `text-sm whitespace-nowrap transition-opacity ${page === active ? "font-semibold" : "opacity-70 hover:opacity-100"} ${
       d.spec.id === "iron-pulse" ? "uppercase tracking-wider" : ""
     }`;
   const activeStyle = (page: RestaurantPage) =>
@@ -53,7 +58,7 @@ function Header({ d, active }: { d: TemplateData; active: RestaurantPage }) {
     </PageLink>
   );
   const nav = (
-    <nav aria-label="Primary" className="hidden md:flex items-center gap-6">
+    <nav aria-label="Primary" className="hidden md:flex items-center gap-3.5 lg:gap-6 shrink-0">
       {d.pages.map((page) => (
         <PageLink key={page} d={d} page={page} className={`${navClass(page)} py-1`} style={activeStyle(page)}>
           {pageLabel(d, page)}
@@ -64,7 +69,7 @@ function Header({ d, active }: { d: TemplateData; active: RestaurantPage }) {
   const cta = d.telHref ? (
     <a
       href={d.telHref}
-      className={`hidden sm:inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold ${btnRadius[d.spec.radius]}`}
+      className={`hidden sm:inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold whitespace-nowrap shrink-0 ${btnRadius[d.spec.radius]}`}
       style={{ backgroundColor: d.accent, color: d.onAccent }}
     >
       <Phone className="w-4 h-4" strokeWidth={1.5} />
@@ -79,14 +84,40 @@ function Header({ d, active }: { d: TemplateData; active: RestaurantPage }) {
       style={{ backgroundColor: d.accent, color: d.onAccent }}
     >
       <Navigation className="w-4 h-4" strokeWidth={1.5} />
-      Directions
+      {d.strings.actions.directions}
     </a>
+  );
+  const waHeaderBtn = d.whatsappHref ? (
+    <a
+      href={d.whatsappHref}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={d.strings.actions.chatOnWhatsapp}
+      className={`hidden md:inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold border whitespace-nowrap shrink-0 transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-current ${btnRadius[d.spec.radius]}`}
+      style={{ borderColor: p.border, color: p.text }}
+    >
+      <WhatsAppIcon className="w-4 h-4 shrink-0" />
+      <span>{d.strings.actions.whatsappLabel}</span>
+    </a>
+  ) : null;
+  const switcherHeader = (
+    <SiteLanguageSwitcher
+      siteSlug={d.siteSlug}
+      siteLocale={d.siteLocale}
+      availableLocales={d.availableLocales}
+      activePage={active}
+      previewQuery={d.previewQuery}
+      borderColor={p.border}
+      textColor={p.text}
+      accentColor={d.accent}
+      onAccentColor={d.onAccent}
+    />
   );
   const burger = (
     <button
       type="button"
       className="md:hidden p-2"
-      aria-label={open ? "Close menu" : "Open menu"}
+      aria-label={open ? d.strings.nav.closeMenu : d.strings.nav.openMenu}
       aria-expanded={open}
       onClick={() => setOpen((v) => !v)}
     >
@@ -105,8 +136,9 @@ function Header({ d, active }: { d: TemplateData; active: RestaurantPage }) {
     >
       {variant === "centered" ? (
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-4 flex flex-col items-center gap-3 relative">
-          <div className="w-full flex items-center justify-between md:justify-center">
+          <div className="w-full flex items-center justify-between md:justify-center relative">
             {brand}
+            <div className="hidden md:block md:absolute md:right-0">{switcherHeader}</div>
             <div className="md:hidden">{burger}</div>
           </div>
           {nav}
@@ -116,6 +148,8 @@ function Header({ d, active }: { d: TemplateData; active: RestaurantPage }) {
           {brand}
           {nav}
           <div className="flex items-center gap-2">
+            {switcherHeader}
+            {variant === "bar" && waHeaderBtn}
             {variant === "bar" && cta}
             {burger}
           </div>
@@ -128,6 +162,32 @@ function Header({ d, active }: { d: TemplateData; active: RestaurantPage }) {
               {pageLabel(d, page)}
             </PageLink>
           ))}
+          {d.whatsappHref && (
+            <a
+              href={d.whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={d.strings.actions.chatOnWhatsapp}
+              onClick={() => setOpen(false)}
+              className="py-2.5 text-base font-medium inline-flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current"
+              style={{ color: d.accent }}
+            >
+              <WhatsAppIcon className="w-4 h-4 shrink-0" />
+              <span>{d.strings.actions.whatsappLabel}</span>
+            </a>
+          )}
+          <SiteLanguageSwitcher
+            siteSlug={d.siteSlug}
+            siteLocale={d.siteLocale}
+            availableLocales={d.availableLocales}
+            activePage={active}
+            previewQuery={d.previewQuery}
+            variant="mobile"
+            borderColor={p.border}
+            textColor={p.text}
+            accentColor={d.accent}
+            onAccentColor={d.onAccent}
+          />
         </div>
       )}
     </header>
@@ -151,8 +211,8 @@ function Footer({ d }: { d: TemplateData }) {
           {d.telHref && <p><a href={d.telHref} className="hover:underline">{d.phone}</a></p>}
           {d.emailHref && <p><a href={d.emailHref} className="hover:underline">{d.emailHref.replace("mailto:", "")}</a></p>}
           <p className="flex gap-4 pt-2">
-            <a href={d.directionsUrl} target="_blank" rel="noopener noreferrer" className="underline">Directions</a>
-            {d.websiteUri && <a href={d.websiteUri} target="_blank" rel="noopener noreferrer" className="underline">Website</a>}
+            <a href={d.directionsUrl} target="_blank" rel="noopener noreferrer" className="underline">{d.strings.actions.directions}</a>
+            {d.websiteUri && <a href={d.websiteUri} target="_blank" rel="noopener noreferrer" className="underline">{d.strings.actions.visitWebsite}</a>}
           </p>
         </div>
         <div className="text-sm">
@@ -160,33 +220,56 @@ function Footer({ d }: { d: TemplateData }) {
         </div>
       </div>
       <div className="border-t border-white/10 px-5 sm:px-8 py-5 text-xs opacity-60 text-center">
-        © {year} {d.name}. Hours, ratings and reviews from Google. Built with Pinsite.
+        © {year} {d.name}. {d.siteLocale === "en" ? "Hours, ratings and reviews from Google. Built with Pinsite." : d.strings.defaults.builtWithPinsite}
       </div>
     </footer>
   );
 }
 
 function MobileBar({ d }: { d: TemplateData }) {
+  const cols =
+    d.telHref && d.whatsappHref
+      ? "grid-cols-3"
+      : "grid-cols-2";
+  const gapClass = d.whatsappHref ? "gap-1.5" : "gap-2";
   return (
     <div
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 grid grid-cols-2 border-t"
+      className={`md:hidden fixed bottom-0 inset-x-0 z-40 grid ${cols} border-t`}
       style={{ backgroundColor: d.spec.palette.surface, borderColor: d.spec.palette.border }}
     >
       {d.telHref ? (
-        <a href={d.telHref} className="py-3.5 text-sm font-semibold text-center flex items-center justify-center gap-2" style={{ backgroundColor: d.accent, color: d.onAccent }}>
-          <Phone className="w-4 h-4" strokeWidth={1.5} /> Call
+        <a
+          href={d.telHref}
+          className={`py-3.5 text-sm font-semibold text-center flex items-center justify-center ${gapClass} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-current`}
+          style={{ backgroundColor: d.accent, color: d.onAccent }}
+        >
+          <Phone className="w-4 h-4 shrink-0" strokeWidth={1.5} /> {d.strings.actions.call}
         </a>
-      ) : (
+      ) : !d.whatsappHref ? (
         <span />
+      ) : null}
+      {d.whatsappHref && (
+        <a
+          href={d.whatsappHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={d.strings.actions.chatOnWhatsapp}
+          className="py-3.5 text-sm font-semibold text-center flex items-center justify-center gap-1.5 border-r focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-current"
+          style={{ color: d.spec.palette.text, borderColor: d.spec.palette.border }}
+        >
+          <WhatsAppIcon className="w-4 h-4 shrink-0" /> {d.strings.actions.whatsappLabel}
+        </a>
       )}
       <a
         href={d.directionsUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className={`py-3.5 text-sm font-semibold text-center flex items-center justify-center gap-2 ${d.telHref ? "" : "col-span-2"}`}
+        className={`py-3.5 text-sm font-semibold text-center flex items-center justify-center ${gapClass} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-current ${
+          d.telHref || d.whatsappHref ? "" : "col-span-2"
+        }`}
         style={{ color: d.spec.palette.text }}
       >
-        <Navigation className="w-4 h-4" strokeWidth={1.5} /> Directions
+        <Navigation className="w-4 h-4 shrink-0" strokeWidth={1.5} /> {d.strings.actions.directions}
       </a>
     </div>
   );
@@ -200,12 +283,13 @@ export function TemplateSite(props: TemplateSiteProps) {
 
   return (
     <div
+      data-site-lang={d.siteLocale}
       className="tp-root min-h-screen flex flex-col pb-14 md:pb-0"
       style={
         {
           backgroundColor: d.spec.palette.bg,
           color: d.spec.palette.text,
-          fontFamily: d.spec.fontBody,
+          fontFamily: withScriptFontFallback(d.spec.fontBody, d.siteLocale),
           "--tp-accent": d.accent,
         } as React.CSSProperties
       }

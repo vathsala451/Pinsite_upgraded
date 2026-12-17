@@ -2,7 +2,7 @@
 
 import { CheckCircle2, Phone, Wrench } from "lucide-react";
 import type { TemplateData } from "../data";
-import { Btn, DirectionsCta, OpenBadge, PageLink, Photo, Sel, SectionTitle, Wrap, headingStyle } from "../ui";
+import { Btn, DirectionsCta, OpenBadge, PageLink, Photo, Sel, SectionTitle, WhatsAppCta, Wrap, headingStyle } from "../ui";
 import { HomeSections, surfaceCard } from "./common";
 
 function hero(d: TemplateData) {
@@ -22,9 +22,12 @@ function hero(d: TemplateData) {
           )}
           <div className="flex flex-wrap gap-3 pt-2">
             {d.telHref ? (
-              <a href={d.telHref} className="inline-flex items-center gap-2.5 px-6 py-4 text-lg font-extrabold rounded-md" style={{ backgroundColor: d.accent, color: d.onAccent }}><Phone className="w-5 h-5" strokeWidth={1.5} />Call {d.phone}</a>
+              <a href={d.telHref} className="inline-flex items-center gap-2.5 px-6 py-4 text-lg font-extrabold rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-current" style={{ backgroundColor: d.accent, color: d.onAccent }}><Phone className="w-5 h-5" strokeWidth={1.5} />Call {d.phone}</a>
             ) : (
               <Btn d={d} href={d.primaryCta.href} external={d.primaryCta.external}>{d.primaryCta.label}</Btn>
+            )}
+            {d.whatsappHref && d.primaryCta.href !== d.whatsappHref && (
+              <WhatsAppCta d={d} onDark />
             )}
             <DirectionsCta d={d} onDark />
           </div>
@@ -54,6 +57,7 @@ function services(d: TemplateData) {
         </div>
         <div className="mt-8 flex flex-wrap items-center gap-4">
           {d.telHref && <Btn d={d} href={d.telHref}>{d.spec.offerings.action}</Btn>}
+          <WhatsAppCta d={d} />
           {d.services.length > 9 && <PageLink d={d} page="menu" className="text-sm font-semibold underline">See every service</PageLink>}
         </div>
       </Wrap>

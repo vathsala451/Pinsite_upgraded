@@ -1,6 +1,7 @@
 "use client";
 
 import { copyText } from "@/lib/site/copy";
+import { buildWhatsAppUrl, normalizeWhatsAppNumber } from "@/lib/site/whatsapp";
 import * as React from "react";
 import Link from "next/link";
 import {
@@ -24,11 +25,15 @@ import {
 } from "lucide-react";
 import type { SectionId, WebsiteConfig } from "@/lib/ai/schema";
 import { CustomSectionBlock } from "../CustomSectionBlock";
+import { EnquiryForm } from "../EnquiryForm";
+import { GoogleMapCard } from "../GoogleMapCard";
 import type { BusinessCategory, PlaceDetails } from "@/lib/places/types";
+import type { SiteLocale } from "@/lib/site/languages";
+import { getSiteStrings } from "@/lib/site/strings";
 import { computeOpenNow, groupOpeningHours } from "@/lib/site/hours";
+import { SiteLanguageSwitcher } from "../SiteLanguageSwitcher";
 import {
   buildDirectionsUrl,
-  buildEmbedMapUrl,
   buildGalleryEntries,
   buildPageHref,
   getPhotoUrl,
@@ -40,9 +45,12 @@ import { CATEGORY_THEMES, getFontPairClass } from "../themes";
 export interface CategoryMultiPageSiteProps {
   place: PlaceDetails;
   config: WebsiteConfig;
+  siteSlug?: string;
   activePage?: RestaurantPage;
   basePath?: string;
   previewQuery?: boolean;
+  siteLocale?: SiteLocale;
+  availableLocales?: SiteLocale[];
   sampleImageUrls?: string[];
   onNavigatePage?: (page: RestaurantPage) => void;
   onSelectSection?: (sectionId: SectionId) => void;
@@ -96,9 +104,12 @@ function getOfferingsMeta(category: BusinessCategory): {
 export function CategoryMultiPageSite({
   place,
   config,
+  siteSlug,
   activePage = "home",
   basePath,
   previewQuery,
+  siteLocale = "en",
+  availableLocales = ["en"],
   sampleImageUrls,
   onNavigatePage,
   onSelectSection,
@@ -132,10 +143,18 @@ export function CategoryMultiPageSite({
   const telHref = phone ? `tel:${phone.replace(/[^+\d]/g, "")}` : null;
   const directionsUrl = buildDirectionsUrl(place);
   const websiteUri = place.websiteUri;
+  const waCheck = config.ownerInputs?.whatsappNumber?.trim()
+    ? normalizeWhatsAppNumber(config.ownerInputs.whatsappNumber, {
+        storedCountryCode: config.ownerInputs.whatsappCountryCode,
+      })
+    : null;
   const whatsappEnabled = Boolean(
-    config.ownerInputs?.whatsappEnabled && config.ownerInputs?.whatsappNumber
+    config.ownerInputs?.whatsappEnabled && waCheck?.ok
   );
-  const whatsappDigits = (config.ownerInputs?.whatsappNumber || "").replace(/[^\d]/g, "");
+  const whatsappDigits = waCheck?.ok ? waCheck.digits : "";
+  const whatsappHref = whatsappEnabled
+    ? buildWhatsAppUrl(whatsappDigits, config.ownerInputs?.whatsappMessage)
+    : null;
   const ownerEmail = config.ownerInputs?.email?.trim() || "";
 
   const openNow = computeOpenNow(place.regularOpeningHours);
@@ -188,6 +207,7 @@ export function CategoryMultiPageSite({
       : "home";
 
   const offeringsMeta = getOfferingsMeta(config.category);
+  const strings = getSiteStrings(siteLocale, config.template);
   const hidden = new Set(config.hiddenSections);
 
   const headerIsDark =
@@ -202,15 +222,14 @@ export function CategoryMultiPageSite({
   const headerBorder = headerIsDark ? "rgba(255,255,255,0.12)" : border;
 
   function pageLabel(p: RestaurantPage): string {
-    if (p === "menu") return offeringsMeta.label;
-    return p.charAt(0).toUpperCase() + p.slice(1);
+    return strings.nav[p] ?? p;
   }
 
   function ctaHref(action: WebsiteConfig["hero"]["primaryCta"]["action"]): string {
     if (action === "call" && telHref) return telHref;
     if (action === "link" && websiteUri) return websiteUri;
-    if (action === "whatsapp" && whatsappEnabled && whatsappDigits) {
-      return `https://wa.me/${whatsappDigits}`;
+    if (action === "whatsapp" && whatsappHref) {
+      return whatsappHref;
     }
     return directionsUrl;
   }
@@ -304,14 +323,9 @@ export function CategoryMultiPageSite({
   }
 
   const primaryHeaderHref = telHref || directionsUrl;
-  const primaryHeaderLabel =
-    telHref && config.category === "hotel_stay"
-      ? "Call to enquire"
-      : telHref && config.category === "salon_spa"
-        ? "Call to book"
-        : telHref
-          ? "Call"
-          : "Directions";
+  const primaryHeaderLabel = telHref
+    ? strings.actions.callNow
+    : strings.actions.directions;
 
   const infoItems: Array<{
     key: string;
@@ -325,7 +339,7 @@ export function CategoryMultiPageSite({
     infoItems.push({
       key: "hours",
       icon: <Clock className="w-5 h-5 shrink-0" style={{ color: accent }} strokeWidth={1.5} />,
-      title: openNow === null ? "Hours" : openNow ? "Open now" : "Closed now",
+      title: openNow === null ? strings.headings.hours : openNow ? strings.status.openNow : strings.status.closedNow,
       detail: groupedHours[0] ? `${groupedHours[0].days}: ${groupedHours[0].hours}` : undefined,
     });
   }
@@ -333,17 +347,20 @@ export function CategoryMultiPageSite({
     infoItems.push({
       key: "rating",
       icon: <Star className="w-5 h-5 shrink-0" style={{ color: accent }} strokeWidth={1.5} />,
-      title: `${place.rating.toFixed(1)} stars`,
+      title: `${place.rating.toFixed(1)} ★`,
       detail: place.userRatingCount
-        ? `${place.userRatingCount.toLocaleString()} Google reviews`
-        : "Google rating",
+        ? strings.status.reviewsCount.replace(
+            "{count}",
+            place.userRatingCount.toLocaleString()
+          )
+        : strings.status.googleRating,
     });
   }
   if (phone && telHref) {
     infoItems.push({
       key: "phone",
       icon: <Phone className="w-5 h-5 shrink-0" style={{ color: accent }} strokeWidth={1.5} />,
-      title: "Call Us",
+      title: strings.actions.callNow,
       detail: phone,
       href: telHref,
     });
@@ -352,7 +369,7 @@ export function CategoryMultiPageSite({
     infoItems.push({
       key: "location",
       icon: <MapPin className="w-5 h-5 shrink-0" style={{ color: accent }} strokeWidth={1.5} />,
-      title: "Location",
+      title: strings.headings.location,
       detail: shortAddress,
       href: directionsUrl,
     });
@@ -406,6 +423,7 @@ export function CategoryMultiPageSite({
 
   return (
     <div
+      data-site-lang={siteLocale}
       className={`min-h-screen flex flex-col ${fonts.body} pb-16 md:pb-0`}
       style={{ backgroundColor: bg, color: textPrimary }}
     >
@@ -469,7 +487,31 @@ export function CategoryMultiPageSite({
             })}
           </nav>
 
-          <div className="hidden md:flex items-center shrink-0">
+          <div className="hidden md:flex items-center gap-2 shrink-0">
+            <SiteLanguageSwitcher
+              siteSlug={siteSlug}
+              siteLocale={siteLocale}
+              availableLocales={availableLocales}
+              activePage={resolvedPage}
+              previewQuery={previewQuery}
+              borderColor={headerBorder}
+              textColor={headerText}
+              accentColor={accent}
+              onAccentColor={accentText}
+            />
+            {whatsappHref && (
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Chat on WhatsApp"
+                className="px-3 py-2 rounded-lg text-xs lg:text-sm font-semibold border whitespace-nowrap inline-flex items-center gap-1.5 transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current"
+                style={{ borderColor: headerBorder, color: headerText }}
+              >
+                <MessageCircle className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span>WhatsApp</span>
+              </a>
+            )}
             <a
               href={primaryHeaderHref}
               target={telHref ? undefined : "_blank"}
@@ -585,8 +627,8 @@ export function CategoryMultiPageSite({
                         <span>
                           {place.rating.toFixed(1)}
                           {place.userRatingCount
-                            ? ` (${place.userRatingCount.toLocaleString()} Google reviews)`
-                            : " on Google"}
+                            ? ` ${strings.status.reviewsCount.replace("{count}", place.userRatingCount.toLocaleString())}`
+                            : ` ${strings.status.googleRating}`}
                         </span>
                       </span>
                     )}
@@ -607,7 +649,7 @@ export function CategoryMultiPageSite({
                     >
                       <div>
                         <label className="block text-[11px] font-semibold uppercase tracking-wider mb-1" style={{ color: textMuted }}>
-                          Check-in
+                          {({ de: "Anreise", fr: "Arrivée", hi: "चेक-इन", kn: "ಚೆಕ್-ಇನ್", ta: "செக்-இன்", te: "చెక్-ఇన్" } as Record<string, string>)[siteLocale] ?? "Check-in"}
                         </label>
                         <input
                           type="date"
@@ -619,7 +661,7 @@ export function CategoryMultiPageSite({
                       </div>
                       <div>
                         <label className="block text-[11px] font-semibold uppercase tracking-wider mb-1" style={{ color: textMuted }}>
-                          Check-out
+                          {({ de: "Abreise", fr: "Départ", hi: "चेक-आउट", kn: "ಚೆಕ್-ಔಟ್", ta: "செக்-அவுட்", te: "చెక్-అవుట్" } as Record<string, string>)[siteLocale] ?? "Check-out"}
                         </label>
                         <input
                           type="date"
@@ -631,7 +673,7 @@ export function CategoryMultiPageSite({
                       </div>
                       <div>
                         <label className="block text-[11px] font-semibold uppercase tracking-wider mb-1" style={{ color: textMuted }}>
-                          Guests
+                          {({ de: "Gäste", fr: "Voyageurs", hi: "मेहमान", kn: "ಅತಿಥಿಗಳು", ta: "விருந்தினர்கள்", te: "అతిథులు" } as Record<string, string>)[siteLocale] ?? "Guests"}
                         </label>
                         <select
                           value={guests}
@@ -639,10 +681,10 @@ export function CategoryMultiPageSite({
                           className="w-full px-3 py-2 rounded-lg border text-sm bg-transparent"
                           style={{ borderColor: border }}
                         >
-                          <option>1 Adult, 1 Room</option>
-                          <option>2 Adults, 1 Room</option>
-                          <option>Family (3–4 Guests)</option>
-                          <option>Group Enquiry</option>
+                          <option value="1 Adult, 1 Room">{({ de: "1 Erwachsener, 1 Zimmer", fr: "1 adulte, 1 chambre", hi: "1 वयस्क, 1 कमरा", kn: "1 ವಯಸ್ಕ, 1 ಕೊಠಡಿ", ta: "1 நபர், 1 அறை", te: "1 పెద్దవారు, 1 గది" } as Record<string, string>)[siteLocale] ?? "1 Adult, 1 Room"}</option>
+                          <option value="2 Adults, 1 Room">{({ de: "2 Erwachsene, 1 Zimmer", fr: "2 adultes, 1 chambre", hi: "2 वयस्क, 1 कमरा", kn: "2 ವಯಸ್ಕರು, 1 ಕೊಠಡಿ", ta: "2 நபர்கள், 1 அறை", te: "2 పెద్దవారు, 1 గది" } as Record<string, string>)[siteLocale] ?? "2 Adults, 1 Room"}</option>
+                          <option value="Family (3–4 Guests)">{({ de: "Familie (3–4 Gäste)", fr: "Famille (3–4 pers.)", hi: "परिवार (3–4 मेहमान)", kn: "ಕುಟುಂಬ (3–4 ಅತಿಥಿಗಳು)", ta: "குடும்பம் (3–4 நபர்கள்)", te: "కుటుంబం (3–4 అతిథులు)" } as Record<string, string>)[siteLocale] ?? "Family (3–4 Guests)"}</option>
+                          <option value="Group Enquiry">{({ de: "Gruppenanfrage", fr: "Demande de groupe", hi: "समूह पूछताछ", kn: "ಗುಂಪು ವಿಚಾರಣೆ", ta: "குழு விசாரணை", te: "గ్రూప్ విచారణ" } as Record<string, string>)[siteLocale] ?? "Group Enquiry"}</option>
                         </select>
                       </div>
                       {websiteUri ? (
@@ -654,7 +696,7 @@ export function CategoryMultiPageSite({
                           style={{ backgroundColor: accent, color: accentText }}
                         >
                           <ExternalLink className="w-4 h-4" strokeWidth={1.5} />
-                          <span>Visit booking page</span>
+                          <span>{strings.actions.visitWebsite}</span>
                         </a>
                       ) : (
                         <button
@@ -671,10 +713,10 @@ export function CategoryMultiPageSite({
                           )}
                           <span>
                             {whatsappEnabled
-                              ? "WhatsApp enquiry"
+                              ? strings.actions.whatsappLabel
                               : telHref
-                                ? "Call to enquire"
-                                : "Directions"}
+                                ? strings.actions.callNow
+                                : strings.actions.directions}
                           </span>
                         </button>
                       )}
@@ -1040,10 +1082,10 @@ export function CategoryMultiPageSite({
                   <div className="p-7 sm:p-10 flex flex-col justify-center gap-5">
                     <div>
                       <span className="text-xs font-semibold uppercase tracking-widest block mb-1.5" style={{ color: accent }}>
-                        Visit Us
+                        {strings.headings.visitUs}
                       </span>
                       <h2 className={`${fonts.heading} text-2xl sm:text-3xl font-semibold`} style={{ color: textPrimary }}>
-                        {copyText(config.copy, "hours", "title", "Hours & Location")}
+                        {copyText(config.copy, "hours", "title", strings.headings.hoursDefaultTitle)}
                       </h2>
                     </div>
                     {address && (
@@ -1073,16 +1115,34 @@ export function CategoryMultiPageSite({
                         style={{ backgroundColor: accent, color: accentText }}
                       >
                         <Navigation className="w-4 h-4" strokeWidth={1.5} />
-                        <span>Get directions</span>
+                        <span>{strings.actions.directions}</span>
                       </a>
                     </div>
                   </div>
-                  <div className="min-h-[320px] border-t lg:border-t-0 lg:border-l" style={{ borderColor: border }}>
-                    <iframe
-                      title={`Map for ${businessName}`}
-                      src={buildEmbedMapUrl(place)}
-                      referrerPolicy="no-referrer-when-downgrade"
-                      className="w-full h-full min-h-[320px] border-0"
+                  <div className="p-4 sm:p-6 border-t lg:border-t-0 lg:border-l" style={{ borderColor: border }}>
+                    <GoogleMapCard
+                      place={place}
+                      businessName={businessName}
+                      address={address}
+                      streetViewEnabled={Boolean(config.ownerInputs?.streetViewEnabled)}
+                      heightClass="h-[280px] sm:h-[320px]"
+                      labels={{
+                        openInMaps: strings.actions.openInMaps,
+                        directions: strings.actions.directions,
+                        fallbackNotice: strings.status.mapFallbackNotice,
+                        streetViewTitle: strings.actions.streetViewTitle,
+                      }}
+                      theme={{
+                        surface,
+                        surfaceAlt,
+                        text: textPrimary,
+                        muted: textMuted,
+                        border,
+                        accent,
+                        onAccent: accentText,
+                        radiusClass: "rounded-xl",
+                        btnRadiusClass: "rounded-lg",
+                      }}
                     />
                   </div>
                 </div>
@@ -1206,10 +1266,10 @@ export function CategoryMultiPageSite({
           >
             <div className="text-center max-w-2xl mx-auto space-y-2">
               <span className="text-xs font-semibold uppercase tracking-widest block" style={{ color: accent }}>
-                Visual Journey
+                {strings.headings.gallery}
               </span>
               <h1 className={`${fonts.heading} text-3xl sm:text-5xl font-semibold`} style={{ color: textPrimary }}>
-                {copyText(config.copy, "gallery", "title", "Gallery")}
+                {copyText(config.copy, "gallery", "title", strings.nav.gallery)}
               </h1>
             </div>
 
@@ -1319,10 +1379,10 @@ export function CategoryMultiPageSite({
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div>
                 <span className="text-xs font-semibold uppercase tracking-widest block mb-1.5" style={{ color: accent }}>
-                  Guest Feedback
+                  {strings.headings.reviews}
                 </span>
                 <h1 className={`${fonts.heading} text-3xl sm:text-5xl font-semibold`} style={{ color: textPrimary }}>
-                  {copyText(config.copy, "reviews", "title", "Customer Experiences")}
+                  {copyText(config.copy, "reviews", "title", strings.headings.reviewsDefaultTitle)}
                 </h1>
               </div>
               <a
@@ -1334,7 +1394,7 @@ export function CategoryMultiPageSite({
                 style={{ backgroundColor: accent, color: accentText }}
               >
                 <ExternalLink className="w-4 h-4" strokeWidth={1.5} />
-                <span>View on Google</span>
+                <span>{strings.actions.viewOnGoogleMaps}</span>
               </a>
             </div>
 
@@ -1347,8 +1407,11 @@ export function CategoryMultiPageSite({
                     </div>
                     <p className="text-sm mt-1" style={{ color: textMuted }}>
                       {place.userRatingCount
-                        ? `Based on ${place.userRatingCount.toLocaleString()} Google reviews`
-                        : "Google Business rating"}
+                        ? strings.status.reviewsCount.replace(
+                            "{count}",
+                            place.userRatingCount.toLocaleString()
+                          )
+                        : strings.status.googleRating}
                     </p>
                   </div>
                 )}
@@ -1461,10 +1524,10 @@ export function CategoryMultiPageSite({
           >
             <div>
               <span className="text-xs font-semibold uppercase tracking-widest block mb-1.5" style={{ color: accent }}>
-                Get In Touch
+                {strings.headings.contact}
               </span>
               <h1 className={`${fonts.heading} text-3xl sm:text-5xl font-semibold`} style={{ color: textPrimary }}>
-                {copyText(config.copy, "contact", "title", `Connect with ${businessName}`)}
+                {copyText(config.copy, "contact", "title", strings.headings.visitUs)}
               </h1>
             </div>
 
@@ -1478,25 +1541,26 @@ export function CategoryMultiPageSite({
                 >
                   <Phone className="w-5 h-5" style={{ color: accent }} strokeWidth={1.5} />
                   <h2 className={`${fonts.heading} text-xl font-semibold`} style={{ color: textPrimary }}>
-                    Phone
+                    {strings.actions.call}
                   </h2>
                   <p className="text-sm font-medium" style={{ color: accent }}>{phone}</p>
                 </a>
               )}
-              {whatsappEnabled && whatsappDigits && (
+              {whatsappHref && (
                 <a
-                  href={`https://wa.me/${whatsappDigits}`}
+                  href={whatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
+                  aria-label="Chat on WhatsApp"
                   onClick={(e) => e.stopPropagation()}
-                  className="p-6 rounded-xl border space-y-2 hover:opacity-90"
+                  className="p-6 rounded-xl border space-y-2 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current"
                   style={{ backgroundColor: surface, borderColor: border }}
                 >
                   <MessageCircle className="w-5 h-5" style={{ color: accent }} strokeWidth={1.5} />
                   <h2 className={`${fonts.heading} text-xl font-semibold`} style={{ color: textPrimary }}>
-                    WhatsApp
+                    {strings.actions.whatsappLabel}
                   </h2>
-                  <p className="text-sm font-medium" style={{ color: accent }}>Start chat →</p>
+                  <p className="text-sm font-medium" style={{ color: accent }}>{strings.actions.chatOnWhatsapp} →</p>
                 </a>
               )}
               {ownerEmail && (
@@ -1524,21 +1588,59 @@ export function CategoryMultiPageSite({
                 >
                   <MapPin className="w-5 h-5" style={{ color: accent }} strokeWidth={1.5} />
                   <h2 className={`${fonts.heading} text-xl font-semibold`} style={{ color: textPrimary }}>
-                    Location
+                    {strings.headings.location}
                   </h2>
                   <p className="text-sm leading-relaxed break-words" style={{ color: textMuted }}>{address}</p>
                 </a>
               )}
             </div>
 
-            <div className="rounded-2xl overflow-hidden border min-h-[360px]" style={{ borderColor: border }}>
-              <iframe
-                title={`Map for ${businessName}`}
-                src={buildEmbedMapUrl(place)}
-                referrerPolicy="no-referrer-when-downgrade"
-                className="w-full h-[380px] border-0"
+            <GoogleMapCard
+              place={place}
+              businessName={businessName}
+              address={address}
+              streetViewEnabled={Boolean(config.ownerInputs?.streetViewEnabled)}
+              heightClass="h-[340px] sm:h-[380px]"
+              labels={{
+                openInMaps: strings.actions.openInMaps,
+                directions: strings.actions.directions,
+                fallbackNotice: strings.status.mapFallbackNotice,
+                streetViewTitle: strings.actions.streetViewTitle,
+              }}
+              theme={{
+                surface,
+                surfaceAlt,
+                text: textPrimary,
+                muted: textMuted,
+                border,
+                accent,
+                onAccent: accentText,
+                radiusClass: "rounded-2xl",
+                btnRadiusClass: "rounded-lg",
+              }}
+            />
+
+            {Boolean(config.ownerInputs?.enquiryFormEnabled) && (
+              <EnquiryForm
+                siteSlug={siteSlug}
+                category={config.category}
+                businessName={businessName}
+                phone={phone}
+                telHref={telHref}
+                locale={siteLocale}
+                theme={{
+                  surface,
+                  surfaceAlt,
+                  text: textPrimary,
+                  muted: textMuted,
+                  border,
+                  accent,
+                  onAccent: accentText,
+                  radiusClass: "rounded-2xl",
+                  btnRadiusClass: "rounded-lg",
+                }}
               />
-            </div>
+            )}
           </div>
         )}
       </main>
@@ -1598,7 +1700,7 @@ export function CategoryMultiPageSite({
         className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t px-4 py-3"
         style={{ backgroundColor: headerBg, borderColor: headerBorder }}
       >
-        <div className={`grid gap-3 ${telHref ? "grid-cols-2" : "grid-cols-1"}`}>
+        <div className={`grid gap-3 ${telHref && whatsappHref ? "grid-cols-3" : telHref || whatsappHref ? "grid-cols-2" : "grid-cols-1"}`}>
           {telHref && (
             <a
               href={telHref}
@@ -1607,6 +1709,19 @@ export function CategoryMultiPageSite({
             >
               <Phone className="w-4 h-4" strokeWidth={1.5} />
               <span>Call</span>
+            </a>
+          )}
+          {whatsappHref && (
+            <a
+              href={whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Chat on WhatsApp"
+              className="py-2.5 px-3 rounded-lg text-sm font-semibold border inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current"
+              style={{ borderColor: headerBorder, backgroundColor: surface, color: textPrimary }}
+            >
+              <MessageCircle className="w-4 h-4" strokeWidth={1.5} />
+              <span>WhatsApp</span>
             </a>
           )}
           <a

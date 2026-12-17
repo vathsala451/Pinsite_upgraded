@@ -2,9 +2,10 @@
 "use client";
 
 import * as React from "react";
-import { ChevronLeft, ChevronRight, Mail, MapPin, MessageCircle, Phone, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Mail, MapPin, Phone, X } from "lucide-react";
 import type { RestaurantPage } from "../restaurant/types";
 import type { SectionId } from "@/lib/ai/schema";
+import { EnquiryForm } from "../EnquiryForm";
 import type { TemplateData } from "./data";
 import {
   Btn,
@@ -17,6 +18,8 @@ import {
   RatingLine,
   ReviewCard,
   Sel,
+  WhatsAppCta,
+  WhatsAppIcon,
   Wrap,
   cardRadius,
   headingStyle,
@@ -60,7 +63,10 @@ function Offerings({ d }: { d: TemplateData }) {
                   <div>
                     <h2 className={`text-3xl mb-3 ${d.spec.headingClass}`} style={headingStyle(d)}>{s.name}</h2>
                     {s.description && <p className="opacity-80 leading-relaxed mb-5">{s.description}</p>}
-                    {d.telHref && <Btn d={d} href={d.telHref} variant="outline">{o.action}</Btn>}
+                    <div className="flex flex-wrap gap-3">
+                      {d.telHref && <Btn d={d} href={d.telHref} variant="outline">{o.action}</Btn>}
+                      <WhatsAppCta d={d} />
+                    </div>
                   </div>
                 </article>
               ))}
@@ -80,6 +86,7 @@ function Offerings({ d }: { d: TemplateData }) {
           )}
           <div className="mt-12 flex flex-wrap gap-3">
             <PrimaryCta d={d} />
+            {d.whatsappHref && d.primaryCta.href !== d.whatsappHref && <WhatsAppCta d={d} />}
             <DirectionsCta d={d} />
           </div>
         </Wrap>
@@ -94,7 +101,7 @@ function GalleryPage({ d }: { d: TemplateData }) {
   const cur = open !== null ? items[open] : null;
   return (
     <>
-      <PageHead d={d} sid="gallery" eyebrow="Photos" title="Gallery" />
+      <PageHead d={d} sid="gallery" eyebrow={d.strings.headings.gallery} title={d.strings.nav.gallery} />
       <Sel d={d} id="gallery" className="py-14">
         <Wrap>
           {items.length === 0 ? (
@@ -146,7 +153,7 @@ function GalleryPage({ d }: { d: TemplateData }) {
 function ReviewsPage({ d }: { d: TemplateData }) {
   return (
     <>
-      <PageHead d={d} sid="reviews" eyebrow="Google reviews" title="What people say" />
+      <PageHead d={d} sid="reviews" eyebrow={d.strings.status.googleRating} title={d.strings.headings.reviews} />
       <Sel d={d} id="reviews" className="py-14">
         <Wrap>
           <div className="mb-8"><RatingLine d={d} /></div>
@@ -171,7 +178,7 @@ function ReviewsPage({ d }: { d: TemplateData }) {
 function AboutPage({ d }: { d: TemplateData }) {
   return (
     <>
-      <PageHead d={d} sid="about" eyebrow="About" title={d.config.about.heading} />
+      <PageHead d={d} sid="about" eyebrow={d.strings.nav.about} title={d.config.about.heading} />
       <Sel d={d} id="about" className="py-14">
         <Wrap className="grid md:grid-cols-2 gap-10 items-start">
           <p className="text-lg leading-relaxed whitespace-pre-line opacity-90">{d.config.about.body}</p>
@@ -199,7 +206,7 @@ function AboutPage({ d }: { d: TemplateData }) {
 function ContactPage({ d }: { d: TemplateData }) {
   return (
     <>
-      <PageHead d={d} sid="location" eyebrow="Visit & contact" title="Find us" />
+      <PageHead d={d} sid="location" eyebrow={d.strings.headings.contact} title={d.strings.headings.visitUs} />
       <Sel d={d} id="contact" className="py-14">
         <Wrap className="grid lg:grid-cols-2 gap-10">
           <div className="space-y-6">
@@ -213,18 +220,53 @@ function ContactPage({ d }: { d: TemplateData }) {
               <p className="flex gap-3"><Mail className="w-5 h-5 shrink-0 mt-0.5" strokeWidth={1.5} style={{ color: d.accent }} /><a href={d.emailHref} className="hover:underline">{d.emailHref.replace("mailto:", "")}</a></p>
             )}
             {d.whatsappHref && (
-              <p className="flex gap-3"><MessageCircle className="w-5 h-5 shrink-0 mt-0.5" strokeWidth={1.5} style={{ color: d.accent }} /><a href={d.whatsappHref} target="_blank" rel="noopener noreferrer" className="hover:underline">Message on WhatsApp</a></p>
+              <p className="flex gap-3">
+                <WhatsAppIcon className="w-5 h-5 shrink-0 mt-0.5" />
+                <a
+                  href={d.whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={d.strings.actions.chatOnWhatsapp}
+                  className="hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current rounded"
+                >
+                  {d.strings.actions.chatOnWhatsapp}
+                </a>
+              </p>
             )}
             <div className="flex flex-wrap gap-3">
               <PrimaryCta d={d} />
+              {d.whatsappHref && d.primaryCta.href !== d.whatsappHref && <WhatsAppCta d={d} />}
               <DirectionsCta d={d} />
             </div>
             <div>
-              <h2 className={`text-xl mb-2 ${d.spec.headingClass}`} style={headingStyle(d)}>Opening hours</h2>
+              <h2 className={`text-xl mb-2 ${d.spec.headingClass}`} style={headingStyle(d)}>{d.strings.headings.hours}</h2>
               <HoursList d={d} />
             </div>
           </div>
-          <MapEmbed d={d} className={`h-[420px] ${cardRadius[d.spec.radius]}`} />
+          <MapEmbed d={d} heightClass="h-[340px] sm:h-[400px]" />
+          {d.enquiryFormEnabled && (
+            <div className="lg:col-span-2">
+              <EnquiryForm
+                siteSlug={d.siteSlug}
+                category={d.config.category}
+                businessName={d.name}
+                phone={d.phone}
+                telHref={d.telHref}
+                locale={d.siteLocale}
+                theme={{
+                  surface: d.spec.palette.surface,
+                  surfaceAlt: d.spec.palette.surfaceAlt,
+                  text: d.spec.palette.text,
+                  muted: d.spec.palette.muted,
+                  border: d.spec.palette.border,
+                  accent: d.accent,
+                  onAccent: d.onAccent,
+                  radiusClass: cardRadius[d.spec.radius],
+                  btnRadiusClass: d.spec.radius === "pill" ? "rounded-full" : d.spec.radius === "none" ? "rounded-none" : d.spec.radius === "sm" ? "rounded-md" : "rounded-xl",
+                }}
+              />
+            </div>
+          )}
         </Wrap>
       </Sel>
     </>

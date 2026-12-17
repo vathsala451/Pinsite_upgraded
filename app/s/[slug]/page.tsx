@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SiteRenderer } from "@/components/site/SiteRenderer";
 import { getCurrentUser } from "@/lib/auth/session";
+import { SITE_LOCALES } from "@/lib/site/languages";
 import {
   buildLocalBusinessJsonLd,
   buildSiteMetadata,
@@ -19,17 +20,25 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const { preview } = await searchParams;
-  const data = await loadSiteBySlug(slug, preview === "1");
+  const allowDraft = preview === "1";
+  const data = await loadSiteBySlug(slug, allowDraft);
   if (!data) {
     return { title: "Website not found — Pinsite" };
   }
-  if (data.site.status !== "published") {
-    const viewer = await getCurrentUser();
-    if (data.site.userId !== viewer?.id) {
-      return { title: "Website not found — Pinsite" };
-    }
+  const viewer = allowDraft ? await getCurrentUser() : null;
+  if (data.site.status !== "published" && data.site.userId !== viewer?.id) {
+    return { title: "Website not found — Pinsite" };
   }
-  return buildSiteMetadata(slug, data.place, data.config);
+  const includeUnreviewed = allowDraft && data.site.userId === viewer?.id;
+  return buildSiteMetadata(
+    slug,
+    data.place,
+    data.config,
+    undefined,
+    "en",
+    "home",
+    includeUnreviewed
+  );
 }
 
 export default async function PublishedSitePage({
@@ -53,7 +62,8 @@ export default async function PublishedSitePage({
   }
 
   const { place, config, site } = data;
-  const jsonLd = buildLocalBusinessJsonLd(slug, place, config);
+  const availableLocales = [...SITE_LOCALES];
+  const jsonLd = buildLocalBusinessJsonLd(slug, place, config, "en");
 
   return (
     <>
@@ -69,9 +79,12 @@ export default async function PublishedSitePage({
       <SiteRenderer
         place={place}
         config={config}
+        siteSlug={slug}
         activePage="home"
         basePath={`/s/${slug}`}
         previewQuery={allowDraft}
+        siteLocale="en"
+        availableLocales={availableLocales}
       />
     </>
   );
