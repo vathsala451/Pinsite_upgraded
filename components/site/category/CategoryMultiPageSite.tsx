@@ -1669,7 +1669,7 @@ export function CategoryMultiPageSite({
             )}
           </div>
           <div className="space-y-1.5 text-xs">
-            <div className="font-semibold uppercase tracking-wider opacity-85">Hours</div>
+            <div className="font-semibold uppercase tracking-wider opacity-85">{strings.headings.hours}</div>
             {groupedHours.length > 0 ? (
               groupedHours.slice(0, 4).map((r) => (
                 <p key={r.days} className="opacity-75">
@@ -1677,11 +1677,11 @@ export function CategoryMultiPageSite({
                 </p>
               ))
             ) : (
-              <p className="opacity-75">Hours listed on Google Maps</p>
+              <p className="opacity-75">{strings.status.hoursUnavailable}</p>
             )}
           </div>
           <div className="space-y-2 text-xs">
-            <div className="font-semibold uppercase tracking-wider opacity-85">Connect</div>
+            <div className="font-semibold uppercase tracking-wider opacity-85">{strings.headings.contact}</div>
             <a
               href={directionsUrl}
               target="_blank"

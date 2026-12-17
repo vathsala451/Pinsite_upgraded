@@ -320,8 +320,8 @@ export function AccountSettingsClient({
     {
       id: "starter" as const,
       name: "Starter",
-      monthly: "$15",
-      annual: "$12",
+      monthly: "$1",
+      annual: "$1",
       cadence: "per month",
       current: profile.plan === "starter",
       features: [
@@ -334,8 +334,8 @@ export function AccountSettingsClient({
     {
       id: "growth" as const,
       name: "Growth",
-      monthly: "$49",
-      annual: "$39",
+      monthly: "$2",
+      annual: "$2",
       cadence: "per month",
       current: profile.plan === "growth",
       features: [

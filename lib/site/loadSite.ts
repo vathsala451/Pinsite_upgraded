@@ -48,7 +48,11 @@ export async function ensureSiteLocaleTranslation(
   slug?: string
 ): Promise<WebsiteConfig> {
   const existingEntry = config.translations?.[lang];
-  const needsPlaceFields = Boolean(place && !existingEntry?.businessName);
+  const needsPlaceFields = Boolean(
+    place &&
+      (!existingEntry?.businessName ||
+        ((place.reviews?.length ?? 0) > 0 && !(existingEntry?.reviews?.length)))
+  );
   if (existingEntry && !needsPlaceFields) {
     return config;
   }

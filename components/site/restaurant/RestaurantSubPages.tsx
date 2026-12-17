@@ -34,6 +34,166 @@ import {
   type ReviewEntry,
 } from "./types";
 
+interface SubpageLabels {
+  all: string;
+  searchDishes: string;
+  menuSubtitle: (name: string) => string;
+  gallerySubtitle: (name: string) => string;
+  noPhotos: string;
+  uploadPhotos: string;
+  fiveStars: string;
+  fourPlusStars: string;
+  ourHeritage: string;
+  aboutTitle: (name: string) => string;
+  directLine: string;
+  callDirectly: string;
+  whatsappDetail: string;
+  startChat: string;
+  email: string;
+  emailDetail: string;
+  contactSubtitle: (name: string) => string;
+}
+
+const SUBPAGE_LABELS: Record<SiteLocale, SubpageLabels> = {
+  en: {
+    all: "All",
+    searchDishes: "Search dishes...",
+    menuSubtitle: (n) => `Handpicked dishes and house specialties shared by ${n}.`,
+    gallerySubtitle: (n) => `Dishes, dining atmosphere, and moments from ${n}.`,
+    noPhotos: "No photos added yet. Upload restaurant and dish photos to showcase your kitchen.",
+    uploadPhotos: "Upload photos",
+    fiveStars: "5 stars",
+    fourPlusStars: "4+ stars",
+    ourHeritage: "Our Heritage & Philosophy",
+    aboutTitle: (n) => `About ${n}`,
+    directLine: "Direct Line",
+    callDirectly: "Call directly during operating hours for enquiries.",
+    whatsappDetail: "Message our team directly on WhatsApp.",
+    startChat: "Start Chat",
+    email: "Email",
+    emailDetail: "Send us an email enquiry directly.",
+    contactSubtitle: (n) => `Reach ${n} directly by phone, message, or visit us using the map below.`,
+  },
+  kn: {
+    all: "ಎಲ್ಲಾ",
+    searchDishes: "ಖಾದ್ಯಗಳನ್ನು ಹುಡುಕಿ...",
+    menuSubtitle: (n) => `${n} ಹಂಚಿಕೊಂಡ ವಿಶೇಷ ಖಾದ್ಯಗಳು ಮತ್ತು ಮನೆ ವಿಶೇಷತೆಗಳು.`,
+    gallerySubtitle: (n) => `${n} ನ ಖಾದ್ಯಗಳು, ಊಟದ ವಾತಾವರಣ ಮತ್ತು ಕ್ಷಣಗಳು.`,
+    noPhotos: "ಇನ್ನೂ ಫೋಟೋಗಳನ್ನು ಸೇರಿಸಲಾಗಿಲ್ಲ. ನಿಮ್ಮ ಅಡುಗೆಮನೆಯನ್ನು ತೋರಿಸಲು ಫೋಟೋಗಳನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.",
+    uploadPhotos: "ಫೋಟೋಗಳನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ",
+    fiveStars: "5 ನಕ್ಷತ್ರಗಳು",
+    fourPlusStars: "4+ ನಕ್ಷತ್ರಗಳು",
+    ourHeritage: "ನಮ್ಮ ಪರಂಪರೆ ಮತ್ತು ತತ್ವ",
+    aboutTitle: (n) => `${n} ಬಗ್ಗೆ`,
+    directLine: "ನೇರ ಸಂಪರ್ಕ",
+    callDirectly: "ವಿಚಾರಣೆಗಾಗಿ ವ್ಯವಹಾರದ ಸಮಯದಲ್ಲಿ ನೇರವಾಗಿ ಕರೆ ಮಾಡಿ.",
+    whatsappDetail: "WhatsApp ನಲ್ಲಿ ನಮ್ಮ ತಂಡಕ್ಕೆ ನೇರವಾಗಿ ಸಂದೇಶ ಕಳುಹಿಸಿ.",
+    startChat: "ಚಾಟ್ ಪ್ರಾರಂಭಿಸಿ",
+    email: "ಇಮೇಲ್",
+    emailDetail: "ನಮಗೆ ನೇರವಾಗಿ ಇಮೇಲ್ ವಿಚಾರಣೆ ಕಳುಹಿಸಿ.",
+    contactSubtitle: (n) => `ಫೋನ್, ಸಂದೇಶ ಅಥವಾ ಕೆಳಗಿನ ನಕ್ಷೆಯ ಮೂಲಕ ${n} ಅನ್ನು ನೇರವಾಗಿ ಸಂಪರ್ಕಿಸಿ.`,
+  },
+  hi: {
+    all: "सभी",
+    searchDishes: "व्यंजन खोजें...",
+    menuSubtitle: (n) => `${n} द्वारा साझा किए गए चुनिंदा व्यंजन और खास स्वाद।`,
+    gallerySubtitle: (n) => `${n} के व्यंजन, डाइनिंग माहौल और झलकियाँ।`,
+    noPhotos: "अभी तक कोई फ़ोटो नहीं जोड़ी गई है। फ़ोटो अपलोड करें।",
+    uploadPhotos: "फ़ोटो अपलोड करें",
+    fiveStars: "5 स्टार",
+    fourPlusStars: "4+ स्टार",
+    ourHeritage: "हमारी विरासत और दर्शन",
+    aboutTitle: (n) => `${n} के बारे में`,
+    directLine: "सीधी लाइन",
+    callDirectly: "पूछताछ के लिए खुलने के समय में सीधे कॉल करें।",
+    whatsappDetail: "WhatsApp पर हमारी टीम को सीधे संदेश भेजें।",
+    startChat: "चैट शुरू करें",
+    email: "ईमेल",
+    emailDetail: "हमें सीधे ईमेल द्वारा पूछताछ भेजें।",
+    contactSubtitle: (n) => `फ़ोन, संदेश या नीचे दिए गए मानचित्र के माध्यम से ${n} से सीधे जुड़ें।`,
+  },
+  ta: {
+    all: "அனைத்தும்",
+    searchDishes: "உணவுகளைத் தேடுங்கள்...",
+    menuSubtitle: (n) => `${n} வழங்கும் சிறப்பு உணவுகள் மற்றும் விருப்பத் தேர்வுகள்.`,
+    gallerySubtitle: (n) => `${n} உணவுகள், உணவக சூழல் மற்றும் தருணங்கள்.`,
+    noPhotos: "இன்னும் புகைப்படங்கள் சேர்க்கப்படவில்லை. புகைப்படங்களைப் பதிவேற்றவும்.",
+    uploadPhotos: "புகைப்படங்களைப் பதிவேற்றவும்",
+    fiveStars: "5 நட்சத்திரங்கள்",
+    fourPlusStars: "4+ நட்சத்திரங்கள்",
+    ourHeritage: "எங்கள் பாரம்பரியம் மற்றும் தத்துவம்",
+    aboutTitle: (n) => `${n} பற்றி`,
+    directLine: "நேரடி அழைப்பு",
+    callDirectly: "விசாரணைகளுக்கு வேலை நேரத்தில் நேரடியாக அழைக்கவும்.",
+    whatsappDetail: "WhatsApp மூலம் எங்கள் குழுவிற்கு நேரடியாகச் செய்தி அனுப்பவும்.",
+    startChat: "அரட்டை தொடங்கு",
+    email: "மின்னஞ்சல்",
+    emailDetail: "எங்களுக்கு நேரடியாக மின்னஞ்சல் அனுப்புங்கள்.",
+    contactSubtitle: (n) => `தொலைபேசி, செய்தி அல்லது கீழே உள்ள வரைபடம் வழியாக ${n}-ஐத் தொடர்பு கொள்ளவும்.`,
+  },
+  te: {
+    all: "అన్నీ",
+    searchDishes: "వంటకాలను శోధించండి...",
+    menuSubtitle: (n) => `${n} అందించే ప్రత్యేక వంటకాలు మరియు రుచులు.`,
+    gallerySubtitle: (n) => `${n} వంటకాలు, డైనింగ్ వాతావరణం మరియు దృశ్యాలు.`,
+    noPhotos: "ఇంకా ఫోటోలు జోడించబడలేదు. ఫోటోలను అప్‌లోడ్ చేయండి.",
+    uploadPhotos: "ఫోటోలు అప్‌లోడ్ చేయండి",
+    fiveStars: "5 నక్షత్రాలు",
+    fourPlusStars: "4+ నక్షత్రాలు",
+    ourHeritage: "మా వారసత్వం & తత్వం",
+    aboutTitle: (n) => `${n} గురించి`,
+    directLine: "నేరుగా కాల్",
+    callDirectly: "విచారణల కోసం పని వేళల్లో నేరుగా కాల్ చేయండి.",
+    whatsappDetail: "WhatsApp లో మా బృందానికి నేరుగా సందేశం పంపండి.",
+    startChat: "చాట్ ప్రారంభించండి",
+    email: "ఇమెయిల్",
+    emailDetail: "మాకు నేరుగా ఇమెయిల్ పంపండి.",
+    contactSubtitle: (n) => `ఫోన్, సందేశం లేదా దిగువ మ్యాప్ ద్వారా ${n} ను నేరుగా సంప్రదించండి.`,
+  },
+  de: {
+    all: "Alle",
+    searchDishes: "Gerichte suchen...",
+    menuSubtitle: (n) => `Ausgewählte Gerichte und Spezialitäten von ${n}.`,
+    gallerySubtitle: (n) => `Gerichte, Atmosphäre und Eindrücke von ${n}.`,
+    noPhotos: "Noch keine Fotos hinzugefügt. Laden Sie Fotos hoch, um Ihre Küche zu zeigen.",
+    uploadPhotos: "Fotos hochladen",
+    fiveStars: "5 Sterne",
+    fourPlusStars: "4+ Sterne",
+    ourHeritage: "Unsere Tradition & Philosophie",
+    aboutTitle: (n) => `Über ${n}`,
+    directLine: "Direktwahl",
+    callDirectly: "Rufen Sie während der Öffnungszeiten direkt für Anfragen an.",
+    whatsappDetail: "Schreiben Sie unserem Team direkt über WhatsApp.",
+    startChat: "Chat starten",
+    email: "E-Mail",
+    emailDetail: "Senden Sie uns direkt eine E-Mail-Anfrage.",
+    contactSubtitle: (n) => `Erreichen Sie ${n} direkt per Telefon, Nachricht oder über die Karte unten.`,
+  },
+  fr: {
+    all: "Tous",
+    searchDishes: "Rechercher des plats...",
+    menuSubtitle: (n) => `Plats sélectionnés et spécialités de ${n}.`,
+    gallerySubtitle: (n) => `Plats, ambiance et moments de ${n}.`,
+    noPhotos: "Aucune photo ajoutée pour le moment. Téléversez des photos pour présenter votre cuisine.",
+    uploadPhotos: "Téléverser des photos",
+    fiveStars: "5 étoiles",
+    fourPlusStars: "4+ étoiles",
+    ourHeritage: "Notre héritage et philosophie",
+    aboutTitle: (n) => `À propos de ${n}`,
+    directLine: "Ligne directe",
+    callDirectly: "Appelez directement pendant les heures d'ouverture pour toute demande.",
+    whatsappDetail: "Envoyez un message direct à notre équipe sur WhatsApp.",
+    startChat: "Démarrer le chat",
+    email: "E-mail",
+    emailDetail: "Envoyez-nous une demande par e-mail.",
+    contactSubtitle: (n) => `Contactez ${n} directement par téléphone, message ou via la carte ci-dessous.`,
+  },
+};
+
+function subLabels(locale: SiteLocale): SubpageLabels {
+  return SUBPAGE_LABELS[locale] ?? SUBPAGE_LABELS.en;
+}
+
 interface CommonSubPageProps {
   place: PlaceDetails;
   config: WebsiteConfig;
@@ -70,6 +230,7 @@ interface CommonSubPageProps {
 export function RestaurantMenuPage({
   config,
   strings: stringsProp,
+  siteLocale = "en",
   businessName,
   telHref,
   directionsUrl,
@@ -116,7 +277,7 @@ export function RestaurantMenuPage({
           </h1>
         </div>
         <p className="text-sm sm:text-base text-[#4E4541] max-w-md leading-relaxed">
-          Handpicked dishes and house specialties shared by {config.seo.title.split("—")[0]?.trim() || businessName}.
+          {subLabels(siteLocale).menuSubtitle(config.seo.title.split("—")[0]?.trim() || businessName)}
         </p>
       </div>
 
@@ -125,7 +286,7 @@ export function RestaurantMenuPage({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-[#E8DDD0]">
           <div className="inline-flex items-center gap-2">
             <span className="px-4 py-1.5 rounded-full text-xs font-semibold bg-[#1E1410] text-white">
-              All ({services.length})
+              {subLabels(siteLocale).all} ({services.length})
             </span>
           </div>
           <div className="relative w-full sm:w-72">
@@ -138,7 +299,7 @@ export function RestaurantMenuPage({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onClick={(e) => e.stopPropagation()}
-              placeholder="Search dishes..."
+              placeholder={subLabels(siteLocale).searchDishes}
               className="w-full pl-9 pr-3 py-2 bg-[#EFE9E4] border border-[#E8DDD0] rounded-lg text-sm text-[#1D1B1B] placeholder:text-[#807571] focus:outline-none focus:border-[#914D00]"
             />
           </div>
@@ -263,6 +424,7 @@ export function RestaurantMenuPage({
 export function RestaurantGalleryPage({
   config,
   strings: stringsProp,
+  siteLocale = "en",
   businessName,
   galleryItems,
   accent,
@@ -291,14 +453,14 @@ export function RestaurantGalleryPage({
           {copyText(config.copy, "gallery", "title", strings.nav.gallery)}
         </h1>
         <p className="text-sm sm:text-base text-[#4E4541] leading-relaxed">
-          Dishes, dining atmosphere, and moments from {businessName}.
+          {subLabels(siteLocale).gallerySubtitle(businessName)}
         </p>
       </div>
 
       {galleryItems.length === 0 ? (
         <div className="bg-white border-2 border-dashed border-[#E8DDD0] rounded-2xl p-10 text-center space-y-3 max-w-2xl mx-auto">
           <p className="text-sm text-[#4E4541]">
-            No photos added yet. Upload restaurant and dish photos to showcase your kitchen.
+            {subLabels(siteLocale).noPhotos}
           </p>
           {onUploadGalleryClick && (
             <button
@@ -311,7 +473,7 @@ export function RestaurantGalleryPage({
               style={{ backgroundColor: accent, color: accentText }}
             >
               <ImagePlus className="w-4 h-4" strokeWidth={1.5} />
-              <span>Upload photos</span>
+              <span>{subLabels(siteLocale).uploadPhotos}</span>
             </button>
           )}
         </div>
@@ -334,7 +496,7 @@ export function RestaurantGalleryPage({
               />
               {(item.caption || item.attribution?.displayName) && (
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent px-4 py-3 text-xs text-white opacity-0 group-hover:opacity-100 transition-opacity">
-                  {item.caption || `Photo by ${item.attribution?.displayName}`}
+                  {item.caption || `${strings.status.photoAttributionPrefix} ${item.attribution?.displayName}`}
                 </div>
               )}
             </button>
@@ -399,7 +561,7 @@ export function RestaurantGalleryPage({
               galleryItems[lightboxIdx].attribution?.displayName) && (
               <p className="text-sm text-white/85 text-center">
                 {galleryItems[lightboxIdx].caption ||
-                  `Photo by ${galleryItems[lightboxIdx].attribution?.displayName} on Google`}
+                  `${strings.status.photoAttributionPrefix} ${galleryItems[lightboxIdx].attribution?.displayName} (Google)`}
               </p>
             )}
           </div>
@@ -418,6 +580,7 @@ export function RestaurantReviewsPage({
   realReviews,
   labelAccent,
   fontHeading,
+  siteLocale = "en",
   onSelectSection,
 }: CommonSubPageProps) {
   const strings = stringsProp ?? getSiteStrings("en", config.template);
@@ -513,9 +676,9 @@ export function RestaurantReviewsPage({
             <div className="flex flex-wrap gap-2">
               {(
                 [
-                  { id: "all", label: "All" },
-                  { id: "5", label: "5 stars" },
-                  { id: "4", label: "4+ stars" },
+                  { id: "all", label: subLabels(siteLocale).all },
+                  { id: "5", label: subLabels(siteLocale).fiveStars },
+                  { id: "4", label: subLabels(siteLocale).fourPlusStars },
                 ] as const
               ).map((tab) => (
                 <button
@@ -616,6 +779,7 @@ export function RestaurantAboutPage({
   place,
   config,
   strings: stringsProp,
+  siteLocale = "en",
   businessName,
   address,
   directionsUrl,
@@ -653,10 +817,10 @@ export function RestaurantAboutPage({
             style={{ color: labelAccent }}
           >
             <Utensils className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span>Our Heritage &amp; Philosophy</span>
+            <span>{subLabels(siteLocale).ourHeritage}</span>
           </span>
           <h1 className={`${fontHeading} text-3xl sm:text-5xl font-semibold text-[#1D1B1B]`}>
-            About {businessName}
+            {subLabels(siteLocale).aboutTitle(businessName)}
           </h1>
           <h2 className={`${fontHeading} text-xl font-medium text-[#4E4541]`}>
             {config.about.heading}
@@ -887,8 +1051,8 @@ export function RestaurantContactPage({
     contactCards.push({
       key: "phone",
       icon: <Phone className="w-5 h-5" strokeWidth={1.5} />,
-      title: "Direct Line",
-      detail: "Call directly during operating hours for enquiries.",
+      title: subLabels(siteLocale).directLine,
+      detail: subLabels(siteLocale).callDirectly,
       actionLabel: `${phone} →`,
       actionHref: telHref,
     });
@@ -898,9 +1062,9 @@ export function RestaurantContactPage({
     contactCards.push({
       key: "whatsapp",
       icon: <MessageCircle className="w-5 h-5" strokeWidth={1.5} />,
-      title: "WhatsApp",
-      detail: "Message our team directly on WhatsApp.",
-      actionLabel: "Start Chat",
+      title: strings.actions.whatsappLabel,
+      detail: subLabels(siteLocale).whatsappDetail,
+      actionLabel: subLabels(siteLocale).startChat,
       actionHref: whatsappHref || `https://wa.me/${whatsappDigits}`,
       external: true,
     });
@@ -908,8 +1072,8 @@ export function RestaurantContactPage({
     contactCards.push({
       key: "email",
       icon: <Mail className="w-5 h-5" strokeWidth={1.5} />,
-      title: "Email",
-      detail: "Send us an email enquiry directly.",
+      title: subLabels(siteLocale).email,
+      detail: subLabels(siteLocale).emailDetail,
       actionLabel: ownerEmail,
       actionHref: `mailto:${ownerEmail}`,
     });
@@ -919,9 +1083,9 @@ export function RestaurantContactPage({
     contactCards.push({
       key: "location",
       icon: <MapPin className="w-5 h-5" strokeWidth={1.5} />,
-      title: "Location",
+      title: strings.headings.location,
       detail: address,
-      actionLabel: "Open in Google Maps →",
+      actionLabel: `${strings.actions.openInMaps} →`,
       actionHref: directionsUrl,
       external: true,
     });
@@ -962,7 +1126,7 @@ export function RestaurantContactPage({
           </h1>
         </div>
         <p className="text-sm sm:text-base text-[#4E4541] max-w-md leading-relaxed">
-          Reach {businessName} directly by phone, message, or visit us using the map below.
+          {subLabels(siteLocale).contactSubtitle(businessName)}
         </p>
       </div>
 
